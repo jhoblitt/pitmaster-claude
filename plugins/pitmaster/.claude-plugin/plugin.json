@@ -1,0 +1,21 @@
+{
+  "name": "pitmaster",
+  "displayName": "Pitmaster",
+  "version": "0.0.0",
+  "description": "Track task state with pitmaster: a dependency DAG that refuses a claim until its prerequisites are released, acceptance obligations checked before a task is done, status folded from an append-only event log on a branch, and every override recorded",
+  "author": {
+    "name": "Joshua Hoblitt",
+    "email": "josh@hoblitt.com",
+    "url": "https://github.com/jhoblitt"
+  },
+  "homepage": "https://github.com/jhoblitt/pitmaster-claude",
+  "repository": "https://github.com/jhoblitt/pitmaster-claude",
+  "license": "Apache-2.0",
+  "keywords": [
+    "pitmaster",
+    "tasks",
+    "task-tracking",
+    "dag",
+    "event-log"
+  ]
+}
