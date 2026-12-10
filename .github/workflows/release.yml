@@ -41,6 +41,17 @@ jobs:
       # holding nothing but the compare link — with no error. Dependabot
       # cannot see a pin inside a run block, so bump this by hand, and only
       # once release-notes-generator handles preset 10.
+      # semantic-release starts at 1.0.0 and has no setting for a lower first
+      # version, so without this the first release of a repository that has none
+      # is 1.0.0. A v0.0.0 tag on the root commit makes it 0.1.0 instead.
+      # semantic-release pushes every local tag, so the seed reaches origin in
+      # the same push as 0.1.0.
+      - name: Seed the 0.x line
+        run: |
+          if [ -z "$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*')" ]; then
+            git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD)"
+          fi
+
       - name: Run semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
