@@ -13,7 +13,13 @@ prev="${2-}"
 args=(-X POST "repos/${repo}/releases/generate-notes"
       -f "tag_name=${tag}"
       -f "target_commitish=${GITHUB_SHA:-main}")
-if [ -n "${prev}" ]; then
+# previous_tag_name has to name a tag GitHub already has. semantic-release
+# generates notes before it publishes, so on a first release the previous tag
+# is the local v0.0.0 seed, which has not been pushed yet: passing it gets
+# "Invalid previous_tag parameter (HTTP 400)" and fails the release. Omitting
+# it lets GitHub choose the range itself, which for a first release is what is
+# wanted anyway.
+if [ -n "${prev}" ] && git ls-remote --exit-code --tags origin "refs/tags/${prev}" >/dev/null 2>&1; then
   args+=(-f "previous_tag_name=${prev}")
 fi
 
