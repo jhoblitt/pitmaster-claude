@@ -64,15 +64,16 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    whose text names another party's judgment — *a person has read the diff*,
    *the reviewer signed off*, *the owner approved the format* — is not yours to
    answer however much of the work you did, and no amount of your own checking
-   turns into their look. Close over it with `force`, never with `--attest`:
-   "A criterion only a person can settle", below, says what each records.
+   turns into their look. Close over it with `force`, never with `--attest`.
+   A look of your *own* is a different thing and is yours to attest: "Whose look
+   answers it", below, sorts the two and says what each records.
 
 5. **Never reach for `--force`.** There is no such flag, on any verb, and no
    flag anywhere waives a refusal. An override is the separate `force` verb,
    below — which this rule does not forbid: `force` is how the board records a
    refusal somebody decided to stand over, in the open, and for a criterion
-   only a person can settle it is the honest verb while an attestation is the
-   false one.
+   naming somebody else's judgment it is the honest verb while an attestation
+   is the false one.
 
 6. **Never invent a flag, and never guess a shape.** Every shape a task needs
    is stated below — the criterion schema, the results file, `init`, the
@@ -271,8 +272,8 @@ attestation exactly as they report an exit code somebody read — `answered:
 true`, `[answered]` — and only `history` carries its text, which nobody reading
 the board opens. So an attestation of somebody else's look, however carefully
 hedged in its own prose, publishes a board on which a review that never
-happened is indistinguishable from one that did. "A criterion only a person can
-settle" is how that is recorded instead.
+happened is indistinguishable from one that did. "Whose look answers it", below,
+is how somebody else's is recorded instead.
 
 Then accept it:
 
@@ -392,7 +393,7 @@ started always refuses a second start.
 | `start:blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force — one refusal per dependency, so a force past one does not cover the next. |
 | `start:claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
 | `record:unclaimed`, `close:unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
-| `close:uncovered:<criterion>` | that criterion has no answer. Run what answers it and `record` the result — unless nobody but a person can answer it, which is the one below. |
+| `close:uncovered:<criterion>` | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
 | `start:undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `start:unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, and `close:unadded` is a refusal only `show` reports. |
 
@@ -416,11 +417,18 @@ pitmaster start <id>     # an ordinary start, which finds the refusal covered
 - The log is public once it is pushed, and a force carries your actor and your
   reason. Write a reason somebody else can read.
 
-### A criterion only a person can settle
+### Whose look answers it: attest your own, force somebody else's
 
-A criterion whose text names somebody else's judgment cannot be answered by
-whoever did the work, and two mechanisms will each take the task to `done`.
-They write opposite records:
+A criterion that no command settles splits in two, and **the discriminator is
+whose look, not whether a person looked.** A check you made yourself — you read
+the output against the sample, you ran the fixture past the spec by hand — is
+your own observation, and `record`/`close` is what answers it: an attestation,
+in the file form where it has a tree to name. That a person did the looking is
+not what sends a criterion here.
+
+What sends it here is a criterion whose text names somebody **else's**
+judgment, which whoever did the work cannot answer at all. Two mechanisms will
+each take such a task to `done`, and they write opposite records:
 
 | What you run | What the board then says |
 |---|---|
@@ -435,8 +443,10 @@ prohibition in its commonest form.
 
 - Where the person is reachable, the answer is **theirs** to record, under
   their own actor (`--actor '<them>'` is not yours to spell for them). Ask
-  first; force where asking is not on the table or the work must be accepted
-  without them.
+  first, and force only where the task must be accepted without them: nobody
+  being reachable is not by itself a reason to accept, and where nothing
+  requires the acceptance, `in_progress` with the criterion openly unanswered
+  is the truer record. A `!forced` is worth less the more freely it is spent.
 - Record everything you *did* observe as its own result, by its own criterion,
   and force only the one you cannot answer. A force is one refusal wide.
 - When the person does look afterwards: `retract --reason '<...>'`, let them
@@ -444,9 +454,9 @@ prohibition in its commonest form.
   `answered: true` with their actor on it — and the task still reads `!forced`,
   which is the mark doing its job.
 
-This is the `force` rule 5 does not forbid. Force a refusal nobody can answer;
-never force one you could answer by going and running something, and never
-`start:claimed:<who>`, whose answer is `stop`.
+This is the `force` rule 5 does not forbid. Force a refusal nobody here can
+answer; never force one you could answer by going and running something, or by
+looking yourself, and never `start:claimed:<who>`, whose answer is `stop`.
 
 ## Exit codes
 
