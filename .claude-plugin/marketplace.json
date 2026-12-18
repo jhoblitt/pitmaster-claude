@@ -1,6 +1,6 @@
 {
   "name": "pitmaster-claude",
-  "description": "Claude Code plugin for pitmaster (github.com/jhoblitt/pitmaster): tracking task state in a git-backed event log, so a task is done because its acceptance obligations were checked rather than because its pull requests merged",
+  "description": "Claude Code plugin for pitmaster (github.com/jhoblitt/pitmaster): tracking task state in a git-backed event log, so a task is done because somebody accepted it against its acceptance criteria rather than because its pull requests merged",
   "owner": {
     "name": "Joshua Hoblitt",
     "url": "https://github.com/jhoblitt"
@@ -9,7 +9,7 @@
     {
       "name": "pitmaster",
       "source": "./plugins/pitmaster",
-      "description": "Drive pitmaster: register and claim tasks against a dependency DAG, record what acceptance checked, and read status folded from the log rather than hand-derived",
+      "description": "Drive pitmaster: add tasks with their dependencies and acceptance criteria, start one, record each result against the tree it ran on, accept it, and read status folded from the log rather than hand-derived",
       "author": {
         "name": "Joshua Hoblitt"
       }
