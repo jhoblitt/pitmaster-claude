@@ -61,15 +61,26 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
 
 ## First, in every repository
 
+Say who you are. `--actor '<who you are>'` is a global flag, accepted by every
+verb, and `PITMASTER_ACTOR` is the same setting:
+
 ```sh
-export PITMASTER_ACTOR="<who you are>"
+pitmaster <verb> --actor '<who you are>' ...   # one call
+export PITMASTER_ACTOR='<who you are>'         # a shell that persists
 ```
 
-Every verb that writes requires it and is otherwise exit 2 (`--actor is
-required`), checked before anything else — there is no fallback to git's
+**Where shell state does not survive from one command to the next — which is
+most agent harnesses — the export is dead on arrival**: pass `--actor` on every
+call, or re-export it in the same command, rather than exporting once and
+assuming. The flag wins over the variable where both are set.
+
+Every verb that writes an event requires it and is otherwise exit 2 (`--actor
+is required`), checked before anything else — there is no fallback to git's
 `user.name`, because inferring an actor would record a judgment as somebody who
-typed nothing. Use something that identifies you as an agent and the work you
-are on.
+typed nothing. `init`, `push`, `pull` and the reading verbs need none. The
+string is stored verbatim as the `actor` of every event the call writes and is
+published with the log, so use something that identifies you as an agent and
+the work you are on.
 
 Then find out whether the board exists:
 
@@ -88,11 +99,26 @@ pitmaster status --output yaml
   Output means the remote publishes a board this copy has not taken: run
   `pitmaster pull`. The advice to `init` printed with that refusal is wrong
   here — `init` starts a *second* log, and `push` then refuses to publish it
-  over the remote's. Run `pitmaster init` only where nothing publishes or holds
-  a board, and only when you were asked to start one.
+  over the remote's. No output means nothing holds a board, which is the only
+  case `init` is for.
 - **exit 3 on a repository you were told has a board** — it may be on another
   branch. `--branch <name>`, or `PITMASTER_BRANCH`, names it, and `pull`
   follows it too.
+
+Starting a board — where nothing publishes or holds one, and only when you
+were asked to start one:
+
+```sh
+pitmaster init
+# created the log on pitmaster-state, at 8cfd49b9b03cee79df17c6de5820acc19fd20155
+```
+
+`init` takes no arguments and no flags of its own, needs no actor, and creates
+the branch and nothing else — no task, and no file in the tracked repository.
+It is the only verb that creates the log, and it is idempotent: run on a
+repository that already has one it prints `the log is already on
+pitmaster-state, at <id>` and writes nothing. Tasks come after, as their own
+verbs.
 
 Every verb takes `--repo`, default `.`, which git resolves to the enclosing
 repository, so they run from a subdirectory as well as from the root. Ids
@@ -110,6 +136,12 @@ pitmaster show <id>                              # one task, with what the log d
 pitmaster show <id> --spec                       # the settable subset only, in the shape `add -f` states
 pitmaster history <id> --output yaml             # every event, with every result's `data` whole
 ```
+
+`--output` takes `yaml` or `text` and nothing else — there is no JSON anywhere,
+and any other value, the empty string included, is exit 2 (`no rendering is
+called "json"`). The default differs by verb: `show` is `yaml`, `status` and
+`history` are `text`, and nothing else has the flag. Name it rather than lean
+on either. `PITMASTER_OUTPUT` sets the default for all three at once.
 
 A `status --output yaml` task always carries `id`, `state` and `defined`. It
 carries `title`, `tags`, `claimant`, `blocked_on`, and `forced` with
@@ -180,10 +212,20 @@ results:
   refused) and must resolve in this repository. `git rev-parse "HEAD^{tree}"`
   names the last commit's tree, which is **not** what a run against a dirty
   working tree exercised, and nothing checks the difference: commit first, or
-  leave `tree` out. A tree that does not hold the code the run exercised is a
-  referent that looks checkable and is false, which is the opposite of what the
-  field is for.
-- `data` is required, must say something, and is never interpreted.
+  leave `tree` out. Run `git status --porcelain` **after** the run and read what
+  the dirt is, because the criterion's own command can make it — a `py_compile`
+  leaves `__pycache__`, a coverage run leaves its profile. Output the run
+  produced is not code the run read, and leaves `HEAD^{tree}` a true referent;
+  a modified tracked file, or untracked *source* the run read, does not, and
+  that is the case to commit or drop the field over. A tree that does not hold
+  the code the run exercised is a referent that looks checkable and is false,
+  which is the opposite of what the field is for.
+- `data` is required, must say something, and is never interpreted: it is a map
+  of whatever keys the answer needs, and `exit`, `tail` and `attest` are no more
+  privileged than one naming the command you actually ran, which is worth
+  carrying where it is not the one the criterion declares. What it may not be is
+  empty — a result saying nothing records that somebody answered a criterion and
+  nothing about how.
 - The file carries **no `task:` key**; the id is the positional argument, and a
   `task:` key is exit 2. `-f -` reads standard input.
 - `--attest` splits on the first `=` and takes the rest as the text. It is the
@@ -262,6 +304,10 @@ answered the same way.
 declares. `criteria -f` states the WHOLE list and replaces it, which is how one
 is rewritten or dropped. The list may not be emptied, and may not change at all
 under an acceptance that was pinned to it — `retract` first.
+
+No verb changes a title, renames an id or takes a task off the board: `add` is
+the only verb that sets a title, and a mistyped id stays on it. Get both right
+the first time, and read an `add -f` file back before feeding it.
 
 A planning session puts many on the board at once:
 
@@ -397,14 +443,21 @@ entitled to make exits 3 on git's own error and changes nothing — **the board
 is fine**, every verb still reads it, and the only thing wrong is that it is
 unpublished. Say so and carry on; there is nothing there to repair.
 
-Both speak to `origin`, and no flag names another. If this copy and the remote
-have each appended events, they are **divergent** rather than one being behind:
-`push` and `pull` both exit 3 and move nothing. Nothing merges two logs and no
-verb does, because no reading of two divergent lines is not somebody's judgment
-about which events to keep — and that judgment is the one rule 2 keeps out of
-your hands. **Report the divergence and stop.** Taking either tip drops the
-other's events, so do not reset the branch, delete it, or move it with
-`git update-ref` to get a push through.
+Both speak to `origin`, and no flag names another, so a repository with no
+`origin` — or whose remote is called something else — has nowhere to publish:
+`push` and `pull` both exit 3 on git's own error (`'origin' does not appear to
+be a git repository`) and the board is untouched. Making that remote is git's
+job and nobody else's, pitmaster creating none, and it needs nothing on it
+beforehand, the branch included: the first `push` creates `pitmaster-state` on
+a remote holding no branches at all.
+
+If this copy and the remote have each appended events, they are **divergent**
+rather than one being behind: `push` and `pull` both exit 3 and move nothing.
+Nothing merges two logs and no verb does, because no reading of two divergent
+lines is not somebody's judgment about which events to keep — and that judgment
+is the one rule 2 keeps out of your hands. **Report the divergence and stop.**
+Taking either tip drops the other's events, so do not reset the branch, delete
+it, or move it with `git update-ref` to get a push through.
 
 ## Merges and pull requests
 
