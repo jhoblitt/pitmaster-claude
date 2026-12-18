@@ -256,7 +256,13 @@ results:
   empty — a result saying nothing records that somebody answered a criterion and
   nothing about how.
 - The file carries **no `task:` key**; the id is the positional argument, and a
-  `task:` key is exit 2. `-f -` reads standard input.
+  `task:` key is exit 2. `-f -` reads standard input, which is the tidiest form:
+  **a file a verb reads is scratch and does not belong in the repository** —
+  its content is recorded in the log and its path is not — so one left lying in
+  the working tree is nothing but dirt to reason about on the next `git status`.
+  The tree rule above turns on tracked state and the sources a run read, and a
+  verb's own input is neither. Keep these files outside the tree, ignore them,
+  or feed them on stdin.
 - `--attest` splits on the first `=` and takes the rest as the text. It is the
   short form for a criterion a command does not settle, and it records **your
   own** observation and nothing else: the actor on it is you, and what makes it
@@ -328,9 +334,12 @@ criterion nothing can run — a person has read the diff, the owner approved the
 format — states its `text` and stops there. In a `criteria -f` or `add -f`
 list, that is the `command:` key left out; the criterion is as well-formed with
 it absent as with it present, and `show --spec` writes it back without the key.
-Where a task has both kinds, each is its own criterion: a judgment folded into
-a command criterion's text closes with that command, and the two are not
-answered the same way.
+That holds even where commands did some of the looking — you diffed, you
+printed, you probed — because what settles such a criterion is the judgment,
+and a `command` on it tells a later reader the exit code answers it. Where a
+task has both kinds, each is its own criterion: a judgment folded into a
+command criterion's text closes with that command, and the two are not answered
+the same way.
 
 `criteria --name` ADDS one to the list and refuses a name the task already
 declares. `criteria -f` states the WHOLE list and replaces it, which is how one
@@ -367,7 +376,17 @@ nothing else; an unknown key is exit 2 naming the line it was on. A single task
 is the same keys with no `tasks:` over them. A list is validated whole and
 written whole, so a defect in the last entry leaves nothing written. The
 content is recorded and **the path is not**: editing the file afterwards changes
-nothing, and feeding it again is a duplicate-id error rather than an update.
+nothing, and feeding it again is a duplicate-id error rather than an update, and
+the file itself is scratch like any other a verb reads. `--reason` works here
+too, recorded on every task the file adds, which is where a planning session
+says what the batch was.
+
+A tag states the same thing whichever way it is written. Put the tags a task is
+planned with in the file, so the first `status` groups the board correctly, and
+use the `tag` verb for one sorted out later, which is recorded as its own act
+with its own reason. `tag` sets the keys it names and leaves the rest of them
+alone — a key the task already carries takes the new value — and `untag` removes
+one key.
 
 ## When a gate refuses
 
