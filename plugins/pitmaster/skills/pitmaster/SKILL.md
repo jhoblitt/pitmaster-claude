@@ -271,7 +271,15 @@ results:
   same answer written in the file form, `tree` beside a `data.attest` saying
   what you looked at and what you found.
 - Answering the same criterion twice is not an error: the later answer is what
-  the gate reads, and the earlier one stays in the log.
+  the gate reads, and the earlier one stays in the log. **Recording when it
+  happens means later work can leave an earlier result naming a tree the code
+  has moved past** — a suite that passed, then a by-eye read that found a
+  defect, then a fix: the first answer now asserts a pass against a tree whose
+  behaviour was wrong, the log is append-only, and no verb removes it. Answer it
+  again against the new tree, and **say what the new answer replaces**:
+  `supersedes: <the tree the earlier answer named>` in its `data`, with a word
+  on why the code moved. Without that, `history` shows two passes against two
+  trees and nothing saying why there are two.
 
 An answer records as answered whatever it says. `show` and the brief report an
 attestation exactly as they report an exit code somebody read — `answered:
