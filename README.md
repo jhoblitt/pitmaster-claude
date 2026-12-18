@@ -31,11 +31,13 @@ the tool exists to enforce: task state lives only in pitmaster's own log, so
 editing a file to change a task changes nothing and a commit made by hand on
 the log branch is refused outright; status is read from the tool, never derived
 from plan files or merged pull requests; and pitmaster runs no command and
-verifies no result, so a result is recorded because somebody observed it. It
-carries the exact invocation of every verb, the name of every refusal a gate
-raises with what to do about each, and the exit-code contract. For anything
-past that it points at `pitmaster <verb> --help`, which ships in the binary and
-cannot drift from it.
+verifies no result, so a result is recorded because the actor on it observed
+it — a criterion naming somebody else's judgment being closed over with
+`force`, where the board shows it, rather than attested. It carries the exact
+invocation of every verb, the schema of every file one reads, the name of every
+refusal a gate raises with what to do about each, and the exit-code contract.
+For the corners past that it points at `pitmaster <verb> --help`, which ships
+in the binary and cannot drift from it.
 
 pitmaster's own [README](https://github.com/jhoblitt/pitmaster#readme) is the
 guide for a person, and `docs/design.md` there is the canonical description of
