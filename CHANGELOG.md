@@ -1,3 +1,28 @@
+## [0.1.1](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.0...v0.1.1) (2026-12-18)
+
+### Bug Fixes
+
+* **plugin:** describe the verbs and gates the tool actually has ([03f4ed3](https://github.com/jhoblitt/pitmaster-claude/commit/03f4ed3b3ff9dc95ac57ce43b4021ec3d2486811))
+* **skill:** close a criterion only a person can settle with force ([d91154f](https://github.com/jhoblitt/pitmaster-claude/commit/d91154f3fd8ddc2345eed7ced4df0140e39453f2))
+* **skill:** make the never-rules say who observed, and which force they forbid ([3324675](https://github.com/jhoblitt/pitmaster-claude/commit/3324675e04c54a6e2b2bd26c65a7841a54766a63))
+* **skill:** name the key for the worktree check, and give the actor a shape ([6490a8c](https://github.com/jhoblitt/pitmaster-claude/commit/6490a8cd08da746fb881ed84608a9b72ce7f4a17))
+* **skill:** plan a criterion of your own beside somebody else's judgment ([da4832a](https://github.com/jhoblitt/pitmaster-claude/commit/da4832a1e25aa9c88f47f6ba22d50ada4783930a))
+* **skill:** put the discriminator in the heading: whose look, not whether ([af42f92](https://github.com/jhoblitt/pitmaster-claude/commit/af42f9289d0b5fce30273e5b7d600418d6790ada))
+* **skill:** rewrite the pitmaster skill against the tool as it is ([4704f08](https://github.com/jhoblitt/pitmaster-claude/commit/4704f088d83a0649983f27be5cacd50bc102d9d5))
+* **skill:** say that a re-recorded result names the tree it supersedes ([3dbc6b9](https://github.com/jhoblitt/pitmaster-claude/commit/3dbc6b9fd7a9215bb3ac23484803275b1ad7c39f))
+* **skill:** say that a verb's input file is scratch, and three smaller things ([6e89f74](https://github.com/jhoblitt/pitmaster-claude/commit/6e89f74da949b68fc1b0b001b541ab790cd65ef0))
+* **skill:** say which form of a result can name a tree ([3b1c87b](https://github.com/jhoblitt/pitmaster-claude/commit/3b1c87b1ad3a01e469d67a2a8e358ed402b5fc01))
+* **skill:** state the surfaces it was leaving an agent to guess at ([6085e11](https://github.com/jhoblitt/pitmaster-claude/commit/6085e1123911137fe8a9156557bba6d329074232))
+
+### Documentation
+
+* **readme:** describe the skill the plugin now ships ([7c419bf](https://github.com/jhoblitt/pitmaster-claude/commit/7c419bf523a46b2dca9baff7e44e365bc8074727))
+* **readme:** say what the skill now states rather than defers ([8640fc3](https://github.com/jhoblitt/pitmaster-claude/commit/8640fc33a149f5ed22f2d2b1f8141ec0709a571f))
+
+
+## What's Changed
+* fix(skill): rewrite the pitmaster skill against the tool as it is by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/6
+
 ## [0.1.0](https://github.com/jhoblitt/pitmaster-claude/compare/v0.0.0...v0.1.0) (2026-12-10)
 
 ### Features
