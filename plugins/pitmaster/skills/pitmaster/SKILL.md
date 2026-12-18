@@ -208,14 +208,19 @@ much as by anybody — is refused as `start:claimed:<who>`, so a re-dispatched
 implementer reads the brief with `pitmaster show <id> --output text`, which
 prints the same thing and changes nothing.
 
-Record each result **when it happens**, naming the tree it ran against. One
-assembled at close time is a claim about runs whose output nobody still has,
-against trees that have since moved.
+Record each result **when it happens**, and where there is code behind it, name
+the tree it ran against. One assembled at close time is a claim about runs whose
+output nobody still has, against trees that have since moved.
 
 ```sh
 pitmaster record <id> -f results.yaml
 pitmaster record <id> --attest '<criterion>=<what you checked, and what you found>'
 ```
+
+The two forms carry different amounts. **Only the file form can name a tree**,
+so a result with a referent — including a check you made by hand against the
+code — goes through it, with `attest` as a key in its `data`. The short form is
+for an answer with no tree to name.
 
 `results.yaml` is exactly this shape, and `close -f` reads the same one:
 
@@ -254,7 +259,10 @@ results:
 - `--attest` splits on the first `=` and takes the rest as the text. It is the
   short form for a criterion a command does not settle, and it records **your
   own** observation and nothing else: the actor on it is you, and what makes it
-  true is that you looked.
+  true is that you looked. There is no `--tree` to go with it — `record` has
+  `--attest` and `-f` and nothing else — so a hand check against code is the
+  same answer written in the file form, `tree` beside a `data.attest` saying
+  what you looked at and what you found.
 - Answering the same criterion twice is not an error: the later answer is what
   the gate reads, and the earlier one stays in the log.
 
