@@ -186,9 +186,20 @@ results:
 - `data` is required, must say something, and is never interpreted.
 - The file carries **no `task:` key**; the id is the positional argument, and a
   `task:` key is exit 2. `-f -` reads standard input.
-- `--attest` splits on the first `=` and takes the rest as the text.
+- `--attest` splits on the first `=` and takes the rest as the text. It is the
+  short form for a criterion a command does not settle, and it records **your
+  own** observation and nothing else: the actor on it is you, and what makes it
+  true is that you looked.
 - Answering the same criterion twice is not an error: the later answer is what
   the gate reads, and the earlier one stays in the log.
+
+An answer records as answered whatever it says. `show` and the brief report an
+attestation exactly as they report an exit code somebody read — `answered:
+true`, `[answered]` — and only `history` carries its text, which nobody reading
+the board opens. So an attestation of somebody else's look, however carefully
+hedged in its own prose, publishes a board on which a review that never
+happened is indistinguishable from one that did. "A criterion only a person can
+settle" is how that is recorded instead.
 
 Then accept it:
 
@@ -225,7 +236,7 @@ dependent that had already started is reported and left exactly as it is.
 pitmaster add <id> '<title>' --tag unit=core                      # --tag repeatable; quote the title
 pitmaster depend <id> --on <other>                                # --on repeatable; all of them or none
 pitmaster undepend <id> --on <other>
-pitmaster criteria <id> --name <name> --text <text> --command '<what settles it>'
+pitmaster criteria <id> --name <name> --text <text> [--command '<what settles it>']
 pitmaster criteria <id> -f criteria.yaml
 pitmaster tag <id> <key>=<value> [<key>=<value> ...]
 pitmaster untag <id> <key>
@@ -233,9 +244,19 @@ pitmaster untag <id> <key>
 
 `add` takes exactly two positional arguments, so an unquoted multi-word title is
 exit 2 (`accepts at most 2 arg(s)`). A dependency is one task id and nothing
-else: it must be **done** before the task may start — not merged, not shipped. A unit is a tag (`unit: <value>`), not
-a field, and the board groups by any tag's key. A criterion carries a name of
-its own, because a result names it.
+else: it must be **done** before the task may start — not merged, not shipped.
+A unit is a tag (`unit: <value>`), not a field, and the board groups by any
+tag's key. A criterion carries a name of its own, because a result names it.
+
+**`--command` is optional, and a criterion a person settles carries none.** The
+command is recorded so that the obligation says what would answer it, and a
+criterion nothing can run — a person has read the diff, the owner approved the
+format — states its `text` and stops there. In a `criteria -f` or `add -f`
+list, that is the `command:` key left out; the criterion is as well-formed with
+it absent as with it present, and `show --spec` writes it back without the key.
+Where a task has both kinds, each is its own criterion: a judgment folded into
+a command criterion's text closes with that command, and the two are not
+answered the same way.
 
 `criteria --name` ADDS one to the list and refuses a name the task already
 declares. `criteria -f` states the WHOLE list and replaces it, which is how one
@@ -259,6 +280,8 @@ tasks:
       - name: shard-sum
         text: the shard column sums all 32 shards
         command: go test ./internal/schedule -run TestShardSum
+      - name: reviewed
+        text: a person has read the shard change and agrees it is what was asked for
 ```
 
 Those five keys — `id`, `title`, `tags`, `dependencies`, `criteria` — and
@@ -292,7 +315,7 @@ started always refuses a second start.
 | `start:blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force — one refusal per dependency, so a force past one does not cover the next. |
 | `start:claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
 | `record:unclaimed`, `close:unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
-| `close:uncovered:<criterion>` | that criterion has no answer. Run what answers it and `record` the result. |
+| `close:uncovered:<criterion>` | that criterion has no answer. Run what answers it and `record` the result — unless nobody but a person can answer it, which is the one below. |
 | `start:undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `start:unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, and `close:unadded` is a refusal only `show` reports. |
 
@@ -307,11 +330,46 @@ pitmaster start <id>     # an ordinary start, which finds the refusal covered
   is not raising is exit 1, and prints what the gate did raise — so read
   `show --output text` and copy the name out of it.
 - One `force` covers one refusal and nothing else.
-- An override lapses on its own once the gate stops raising the refusal it
-  names, and no verb revokes one. Until then the board marks the task `!forced`
-  and `status --output yaml` carries `forced: true` with `forced_over`.
+- An override stops standing on its own once the gate no longer raises the
+  refusal it names, and no verb revokes one: it drops off the brief's
+  `overrides that still stand`. **The mark does not go with it.** `forced:
+  true`, `forced_over` and the board's `!forced` are never cleared, by any
+  verb, because an exception that disappears on the next ordinary event is one
+  nobody can audit. A task accepted over a refusal reads `!forced` for good.
 - The log is public once it is pushed, and a force carries your actor and your
   reason. Write a reason somebody else can read.
+
+### A criterion only a person can settle
+
+A criterion whose text names somebody else's judgment cannot be answered by
+whoever did the work, and two mechanisms will each take the task to `done`.
+They write opposite records:
+
+| What you run | What the board then says |
+|---|---|
+| `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. |
+| `force <id> --overrides close:uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false`, `forced: true`, `forced_over: [close:uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand` in the brief. |
+
+**The second is the honest record, and it is the one to use.** It says on the
+board what the first says only in a log nobody opens, and its reason — which
+`history` carries, under your actor — is where you name who still has to look,
+for the person who meets the `!forced`. Attesting instead is rule 4's
+prohibition in its commonest form.
+
+- Where the person is reachable, the answer is **theirs** to record, under
+  their own actor (`--actor '<them>'` is not yours to spell for them). Ask
+  first; force where asking is not on the table or the work must be accepted
+  without them.
+- Record everything you *did* observe as its own result, by its own criterion,
+  and force only the one you cannot answer. A force is one refusal wide.
+- When the person does look afterwards: `retract --reason '<...>'`, let them
+  `record` their answer, and `close` again. The criterion then reads
+  `answered: true` with their actor on it — and the task still reads `!forced`,
+  which is the mark doing its job.
+
+This is the `force` rule 5 does not forbid. Force a refusal nobody can answer;
+never force one you could answer by going and running something, and never
+`start:claimed:<who>`, whose answer is `stop`.
 
 ## Exit codes
 
