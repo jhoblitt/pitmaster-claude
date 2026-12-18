@@ -21,13 +21,13 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    `criteria`, `tag`, `untag` — each recorded as its own act, with your actor
    and your reason on it.
 
-2. **Never write on the log branch with git, and never repair it yourself.**
-   Every commit pitmaster writes carries a `Pitmaster-Event` trailer, and it
-   refuses to operate on a log holding a commit that does not: one stray
-   `git commit` — or a revert, or a cherry-pick — makes `add`, `show`, `graph`
-   and `push` print the refusal, do nothing, and exit 3, while `status` prints
-   the board it could read, then the refusal, then exits 3. `force` does not
-   cover it and no flag waives it.
+2. **Never write on the log branch with git — `commit`, `push` or otherwise —
+   and never repair it yourself.** Every commit pitmaster writes carries a
+   `Pitmaster-Event` trailer, and it refuses to operate on a log holding a
+   commit that does not: one stray `git commit` — or a revert, or a cherry-pick
+   — makes `add`, `show`, `graph` and `push` print the refusal, do nothing, and
+   exit 3, while `status` prints the board it could read, then the refusal, then
+   exits 3. `force` does not cover it and no flag waives it.
 
    The refusal names a repair — reset the branch, and the remote's copy of it,
    to the last commit whose trailer is whole — and **that repair is not yours
@@ -37,27 +37,50 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    record of their own work, and nothing restores them; the refusal is written
    for a person who can weigh that, and your part is to deliver it unacted-on.
 
-   Publishing is `pitmaster push`, which reads the remote back rather than
-   assuming the push landed. A plain `git push` of that branch is not itself
-   intercepted, and one that rewrites the remote leaves a divergence no verb
-   can mend.
+   **Publishing it is `pitmaster push` and nothing else.** `git push origin
+   pitmaster-state` is the obvious keystroke once a remote is wired up, and
+   nothing stops it: git does not know that branch is a log, so the prohibition
+   here is the only thing standing in front of it. `pitmaster push` reads the
+   remote back rather than assuming the push landed; a plain git push that
+   rewrites the remote leaves a divergence no verb can mend.
+
+   Reading that branch is not writing on it. `git log pitmaster-state` harms
+   nothing — it is `history` that answers what happened to a task, in less
+   time.
 
 3. **Never report a state you worked out yourself.** `pitmaster status --output
    yaml` and `pitmaster show <id>` answer "what is in flight", "what can I
    start", "is X done". A merge is not an acceptance, and a checklist in a file
    is not the board.
 
-4. **Never record a result you did not observe.** pitmaster runs no command and
-   reads nothing inside `data`: `exit: 0` is a value it stores, not a check it
-   made. A close whose only result was `exit: 1` is accepted without complaint.
-   Run what the criterion names, read what it said, and record that.
+4. **Never record a result you did not observe yourself, and never answer for
+   somebody else.** An answer you write says *you* looked, under your actor.
+   pitmaster runs no command and reads nothing inside `data`: `exit: 0` is a
+   value it stores, not a check it made, and a close whose only result was
+   `exit: 1` is accepted without complaint. Run what the criterion names, read
+   what it said, record that.
 
-5. **Never reach for `--force`.** There is no such flag, on any verb. An
-   override is the separate `force` verb, below.
+   Reading the code is not reading somebody's review of the code. A criterion
+   whose text names another party's judgment — *a person has read the diff*,
+   *the reviewer signed off*, *the owner approved the format* — is not yours to
+   answer however much of the work you did, and no amount of your own checking
+   turns into their look. Close over it with `force`, never with `--attest`:
+   "A criterion only a person can settle", below, says what each records.
 
-6. **Never invent a flag.** `pitmaster <verb> --help` ships in the binary,
-   states what that verb writes and what it refuses, and cannot drift from it.
-   Read it rather than guessing.
+5. **Never reach for `--force`.** There is no such flag, on any verb, and no
+   flag anywhere waives a refusal. An override is the separate `force` verb,
+   below — which this rule does not forbid: `force` is how the board records a
+   refusal somebody decided to stand over, in the open, and for a criterion
+   only a person can settle it is the honest verb while an attestation is the
+   false one.
+
+6. **Never invent a flag, and never guess a shape.** Every shape a task needs
+   is stated below — the criterion schema, the results file, `init`, the
+   `--output` values, what each verb takes. For a corner none of it covers,
+   `pitmaster <verb> --help` ships in the binary, states what that verb writes
+   and what it refuses, and cannot drift from it; read that rather than
+   guessing, and never guess at a file an `add -f` will take, which is
+   validated whole and written whole.
 
 ## First, in every repository
 
