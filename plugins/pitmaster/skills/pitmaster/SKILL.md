@@ -1,77 +1,390 @@
 ---
 name: pitmaster
-description: Use when tracking task state with pitmaster — registering a task, claiming one, recording what acceptance checked, marking one done, reading status or the dependency graph, or reconciling a repository's merged pull requests against its task log. Also when a repository holds a pitmaster state branch and a question about task state comes up ("what is in flight", "what can I start", "is X done"), instead of deriving the answer by hand.
+description: Use when task state is read or changed with pitmaster (github.com/jhoblitt/pitmaster) — the repository carries a `pitmaster-state` branch, or the request names pitmaster, a board, or a task id. Covers adding tasks with their dependencies, tags and acceptance criteria; starting, recording results for, accepting, releasing and retracting one; overriding a gate with `force`; reading `status`, `show`, `history` and `graph`; publishing with `push` and `pull`; and tying merges to tasks with `sync`, `reconcile` and `check`. Use it before answering what is in flight, ready, blocked, shipped or done — never derive that from plan files or merged pull requests — and before editing any file in the hope of changing a task's state, which changes nothing pitmaster reads.
 ---
 
 # pitmaster
 
-A task is not done because its pull requests merged. It is done because
-somebody checked its acceptance obligations and said so, and the log records
-who and on what.
+pitmaster records what happened to a task and derives the rest. Everything
+about a task — its id, its title, its tags, what it depends on, and the
+acceptance criteria that say what finishing it means — lives in an append-only
+event log on a branch of the repository the tasks belong to (`pitmaster-state`
+by default), and is written only by `pitmaster`'s own verbs. Status is folded
+from that log. Nothing stores it, and nothing outside the log is consulted.
 
-**Status is never hand-derived.** Every question about task state is answered
-by `pitmaster status`, not by reading plan files, counting merged pull
-requests, or remembering. Hand-derived state is what this tool exists to
-replace: the practice it replaced in rgw-go drifted to 32% compliance over
-nine days, and neither of the two records could reconstruct its own totals.
+## Never do these
 
-## The model
+1. **Never edit a file to change a task.** pitmaster reads no document in the
+   repository: plan files, indexes, task tables and generated graphs hold no
+   authority, and editing one leaves the task exactly as it was while looking
+   like work. Changing a task is a verb — `add`, `depend`, `undepend`,
+   `criteria`, `tag`, `untag` — each recorded as its own act, with your actor
+   and your reason on it.
 
-- **The log is append-only and content-addressed**, on an orphan branch in the
-  repository being tracked. Nothing is edited or deleted; a mistake is
-  corrected by appending.
-- **Status is folded from the log**, in log order, never stored. There is no
-  `status` field to disagree with the events.
-- **Tasks form a DAG.** A task cannot be claimed until every task it depends
-  on has been released. A dependency releases on `merged` or on `done`,
-  whichever its declaration names.
-- **`done` is explicit.** Merging the last planned pull request does not finish
-  a task: follow-up work is often found after the last merge, and inventing a
-  new task for it is the bloat this avoids.
-- **Overrides exist and are recorded.** A force names the refusal it
-  overrides, and the record keeps it.
+2. **Never write on the log branch with git, and never repair it yourself.**
+   Every commit pitmaster writes carries a `Pitmaster-Event` trailer, and it
+   refuses to operate on a log holding a commit that does not: one stray
+   `git commit` — or a revert, or a cherry-pick — makes `add`, `show`, `graph`
+   and `push` print the refusal, do nothing, and exit 3, while `status` prints
+   the board it could read, then the refusal, then exits 3. `force` does not
+   cover it and no flag waives it.
 
-## Reading state
+   The refusal names a repair — reset the branch, and the remote's copy of it,
+   to the last commit whose trailer is whole — and **that repair is not yours
+   to make. Stop, and report what the refusal said, verbatim.** Do not reset
+   the branch, delete it, move it with `git update-ref`, or force-push it.
+   Rewriting that branch's history destroys events that are somebody else's
+   record of their own work, and nothing restores them; the refusal is written
+   for a person who can weigh that, and your part is to deliver it unacted-on.
+
+   Publishing is `pitmaster push`, which reads the remote back rather than
+   assuming the push landed. A plain `git push` of that branch is not itself
+   intercepted, and one that rewrites the remote leaves a divergence no verb
+   can mend.
+
+3. **Never report a state you worked out yourself.** `pitmaster status --output
+   yaml` and `pitmaster show <id>` answer "what is in flight", "what can I
+   start", "is X done". A merge is not an acceptance, and a checklist in a file
+   is not the board.
+
+4. **Never record a result you did not observe.** pitmaster runs no command and
+   reads nothing inside `data`: `exit: 0` is a value it stores, not a check it
+   made. A close whose only result was `exit: 1` is accepted without complaint.
+   Run what the criterion names, read what it said, and record that.
+
+5. **Never reach for `--force`.** There is no such flag, on any verb. An
+   override is the separate `force` verb, below.
+
+6. **Never invent a flag.** `pitmaster <verb> --help` ships in the binary,
+   states what that verb writes and what it refuses, and cannot drift from it.
+   Read it rather than guessing.
+
+## First, in every repository
 
 ```sh
-pitmaster status            # what is in flight, ready, blocked, shipped
-pitmaster status --audit    # the same, plus what nothing witnessed
-pitmaster show <id>         # one task: its obligations, blockers, history
-pitmaster graph             # the DAG, as mermaid or graphviz
+export PITMASTER_ACTOR="<who you are>"
 ```
 
-`status --audit` is the honest view: it names every task closed with no
-witnessed result, permanently. An attestation is legal — some obligations
-really are judgments — but it is never invisible.
+Every verb that writes requires it and is otherwise exit 2 (`--actor is
+required`), checked before anything else — there is no fallback to git's
+`user.name`, because inferring an actor would record a judgment as somebody who
+typed nothing. Use something that identifies you as an agent and the work you
+are on.
 
-## Changing state
+Then find out whether the board exists:
 
 ```sh
-pitmaster register <id> <title>
-pitmaster claim <id>        # refused while a prerequisite is unreleased
-pitmaster close <id>        # refused unless its obligations are recorded
-pitmaster retract <id>
-pitmaster sync              # derive shipments from merged pull requests
-pitmaster reconcile         # report what the log and the forge disagree about
+pitmaster status --output yaml
 ```
 
-**Check the acceptance obligations before closing.** `close` requires a
-result per obligation, but it cannot tell a real check from a typed one: at
-least one must carry a command result rather than an attestation, and the
-audit names a task that does not. Read what the obligation asks and verify it;
-do not record a result you did not observe.
+- **exit 0** — that is the board.
+- **exit 3, "the log does not exist"** — find out whether a board exists before
+  doing anything about it, because the two answers call for opposite verbs:
 
-## What is configuration, not behaviour
+  ```sh
+  git ls-remote --heads origin pitmaster-state
+  ```
 
-pitmaster does not know any repository's conventions. Where task definitions
-live, and how a dependency declaration is parsed, come from a config file in
-the repository being tracked. A grammar that cannot read a declaration
-reports it rather than guessing, and a declaration whose prose names an id the
-machine-readable part does not is flagged rather than silently narrowed —
-dropping an edge is worse than asking, because nothing reveals it.
+  Output means the remote publishes a board this copy has not taken: run
+  `pitmaster pull`. The advice to `init` printed with that refusal is wrong
+  here — `init` starts a *second* log, and `push` then refuses to publish it
+  over the remote's. Run `pitmaster init` only where nothing publishes or holds
+  a board, and only when you were asked to start one.
+- **exit 3 on a repository you were told has a board** — it may be on another
+  branch. `--branch <name>`, or `PITMASTER_BRANCH`, names it, and `pull`
+  follows it too.
 
-## Status of this skill
+Every verb takes `--repo`, default `.`, which git resolves to the enclosing
+repository, so they run from a subdirectory as well as from the root. Ids
+compare case-insensitively: `show t-9` finds `T-9`, and a board may not hold
+both.
 
-pitmaster is pre-release: the verbs above are the settled design, and the
-plugin version stays at `0.0.0` until the tool implements them. Check
-`pitmaster --help` against this file rather than assuming a verb exists.
+## Reading the board
+
+These are the documents to parse — never the text renderings:
+
+```sh
+pitmaster status --output yaml                   # every task, flat, in id order, then the totals
+pitmaster status --output yaml --tag unit=core   # narrowed to a tag; repeatable and ANDed, counts and all
+pitmaster show <id>                              # one task, with what the log derived
+pitmaster show <id> --spec                       # the settable subset only, in the shape `add -f` states
+pitmaster history <id> --output yaml             # every event, with every result's `data` whole
+```
+
+A `status --output yaml` task always carries `id`, `state` and `defined`. It
+carries `title`, `tags`, `claimant`, `blocked_on`, and `forced` with
+`forced_over` naming each refusal an override quoted, where each applies — an
+untagged task has no `tags` key at all. Every total is written even when it is
+zero, so an absent count never has to be told from a count of none.
+`--group-by` and `--group` shape the picture a person reads, and are refused
+alongside `--output yaml`.
+
+`show <id>` on an id the board does not hold is not an error: `state: unadded`,
+`defined: false`, exit 0. `defined: false` means the log mentions that id — a
+dependency naming it, say — and no `add` ever brought it into being. That is
+plain `show`; `show <id> --spec` on such an id is exit 2, because there is no
+definition to emit.
+
+For deciding what to do next, and for a person:
+
+```sh
+pitmaster show <id> --output text   # the brief: criteria, dependencies, and every refusal standing right now
+pitmaster status                    # the board, grouped by the `unit` tag; --group-by <key> groups by another
+pitmaster graph                     # Mermaid; --language dot for Graphviz
+```
+
+`graph` has no `--output`, because a graph language is not a rendering of the
+board: setting `PITMASTER_OUTPUT` leaves it writing Mermaid.
+
+The states are `draft` (added, with nothing yet saying what finishing it means),
+`blocked`, `ready`, `in_progress`, `shipped` (the work merged and nobody has
+accepted it — only `sync` records this), `done`, and `unadded`.
+
+## Working a task
+
+```sh
+pitmaster start <id>
+```
+
+A start that lands prints the task's brief, which is the task statement: the
+criteria a close will have to answer, what the task waits on, and every refusal
+standing against it. Starting again a task that is already claimed — by you as
+much as by anybody — is refused as `start:claimed:<who>`, so a re-dispatched
+implementer reads the brief with `pitmaster show <id> --output text`, which
+prints the same thing and changes nothing.
+
+Record each result **when it happens**, naming the tree it ran against. One
+assembled at close time is a claim about runs whose output nobody still has,
+against trees that have since moved.
+
+```sh
+pitmaster record <id> -f results.yaml
+pitmaster record <id> --attest '<criterion>=<what you checked, and what you found>'
+```
+
+`results.yaml` is exactly this shape, and `close -f` reads the same one:
+
+```yaml
+results:
+  - criterion: migration     # a name the task declares; anything else is exit 2
+    tree: 9a1f7b546f80fb79e59b7e1f5cbba1bc11bb36dc
+    data:
+      exit: 0
+      tail: |
+        ok  example.com/app/internal/store  0.42s
+```
+
+- `criterion` is required and must name one the task declares.
+- `tree` is optional — a task with no code has no tree — but where it is given
+  it must be a **full** object id (40 hex digits, or 64 on sha-256; a prefix is
+  refused) and must resolve in this repository. `git rev-parse "HEAD^{tree}"`
+  names the last commit's tree, which is **not** what a run against a dirty
+  working tree exercised, and nothing checks the difference: commit first, or
+  leave `tree` out. A tree that does not hold the code the run exercised is a
+  referent that looks checkable and is false, which is the opposite of what the
+  field is for.
+- `data` is required, must say something, and is never interpreted.
+- The file carries **no `task:` key**; the id is the positional argument, and a
+  `task:` key is exit 2. `-f -` reads standard input.
+- `--attest` splits on the first `=` and takes the rest as the text.
+- Answering the same criterion twice is not an error: the later answer is what
+  the gate reads, and the earlier one stays in the log.
+
+Then accept it:
+
+```sh
+pitmaster close <id>                   # when `record` already answered everything
+pitmaster close <id> -f results.yaml   # record the rest and accept in one act
+pitmaster close <id> --attest '<criterion>=<...>'
+```
+
+`--reason` is optional on `add`, `depend`, `undepend`, `criteria`, `tag`,
+`untag`, `stop`, `retract` and `force`, and `start`, `record` and `close` do not
+take it at all — `pitmaster start <id> --reason ...` is exit 2, `unknown flag`.
+What an acceptance says is the results beside it, and prose about one belongs
+against the criterion it is about, which is what `--attest` is for.
+**Read `pitmaster show <id>` and weigh each answer before closing.** Nothing
+else does: the gate checks that every criterion has an answer, not that any
+answer is good.
+
+Giving a task up, and taking one back:
+
+```sh
+pitmaster stop <id> --reason '<why it is going back in the queue>'
+pitmaster retract <id> --reason '<why the judgment no longer stands>'
+```
+
+`stop` frees the claim and nothing else — that, not a `force`, is the answer to
+a dead agent still holding one. `retract` withdraws an acceptance, putting the
+task back to `in_progress` under its original claimant, and does not cascade: a
+dependent that had already started is reported and left exactly as it is.
+
+## Putting tasks on the board
+
+```sh
+pitmaster add <id> '<title>' --tag unit=core                      # --tag repeatable; quote the title
+pitmaster depend <id> --on <other>                                # --on repeatable; all of them or none
+pitmaster undepend <id> --on <other>
+pitmaster criteria <id> --name <name> --text <text> --command '<what settles it>'
+pitmaster criteria <id> -f criteria.yaml
+pitmaster tag <id> <key>=<value> [<key>=<value> ...]
+pitmaster untag <id> <key>
+```
+
+`add` takes exactly two positional arguments, so an unquoted multi-word title is
+exit 2 (`accepts at most 2 arg(s)`). A dependency is one task id and nothing
+else: it must be **done** before the task may start — not merged, not shipped. A unit is a tag (`unit: <value>`), not
+a field, and the board groups by any tag's key. A criterion carries a name of
+its own, because a result names it.
+
+`criteria --name` ADDS one to the list and refuses a name the task already
+declares. `criteria -f` states the WHOLE list and replaces it, which is how one
+is rewritten or dropped. The list may not be emptied, and may not change at all
+under an acceptance that was pinned to it — `retract` first.
+
+A planning session puts many on the board at once:
+
+```sh
+pitmaster add -f tasks.yaml
+```
+
+```yaml
+tasks:
+  - id: T-9
+    title: the retired-shard check, made real or withdrawn
+    tags:
+      unit: T
+    dependencies: [T-7]
+    criteria:
+      - name: shard-sum
+        text: the shard column sums all 32 shards
+        command: go test ./internal/schedule -run TestShardSum
+```
+
+Those five keys — `id`, `title`, `tags`, `dependencies`, `criteria` — and
+nothing else; an unknown key is exit 2 naming the line it was on. A single task
+is the same keys with no `tasks:` over them. A list is validated whole and
+written whole, so a defect in the last entry leaves nothing written. The
+content is recorded and **the path is not**: editing the file afterwards changes
+nothing, and feeding it again is a duplicate-id error rather than an update.
+
+## When a gate refuses
+
+Two gates. The **start gate** asks whether every dependency is done and whether
+the task has acceptance criteria at all. The **acceptance gate** asks whether
+anybody is working on it and whether every criterion is answered.
+
+Each refusal has a name — `<verb>:<kind>` or `<verb>:<kind>:<subject>` — and
+**the name is what `force` quotes**. Do not guess it, and do not trigger a
+refusal to learn it:
+
+```sh
+pitmaster show <id> --output text
+```
+
+lists every refusal both gates raise against that task *right now*, each with
+its name in parentheses. A gate line is not a fault to fix: a task you just
+started always refuses a second start.
+
+| Refusal | What to do about it |
+|---|---|
+| `start:incomplete`, `close:incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise this kind and **each takes its own `force`** — an override of the start one does not get you past the close one. |
+| `start:blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force — one refusal per dependency, so a force past one does not cover the next. |
+| `start:claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
+| `record:unclaimed`, `close:unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
+| `close:uncovered:<criterion>` | that criterion has no answer. Run what answers it and `record` the result. |
+| `start:undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
+| `start:unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, and `close:unadded` is a refusal only `show` reports. |
+
+Overriding one is two commands:
+
+```sh
+pitmaster force <id> --overrides start:blocked:T-7 --reason '<why>'
+pitmaster start <id>     # an ordinary start, which finds the refusal covered
+```
+
+- The refusal named must be one the gate raises **now**. A `force` naming one it
+  is not raising is exit 1, and prints what the gate did raise — so read
+  `show --output text` and copy the name out of it.
+- One `force` covers one refusal and nothing else.
+- An override lapses on its own once the gate stops raising the refusal it
+  names, and no verb revokes one. Until then the board marks the task `!forced`
+  and `status --output yaml` carries `forced: true` with `forced_over`.
+- The log is public once it is pushed, and a force carries your actor and your
+  reason. Write a reason somebody else can read.
+
+## Exit codes
+
+| Code | What it means, and what to do |
+|---|---|
+| `0` | it did what it was asked. |
+| `1` | a gate refused, `reconcile` found two records disagreeing, or `check` failed a pull request. Retrying changes nothing: do the work, or `force` the named refusal. |
+| `2` | the call was malformed, or the board will not take what it states — a duplicate id, a cycle, a result naming a criterion the task does not declare or a tree the repository does not hold, a missing `--actor`. **No override covers a `2`.** Fix the call. |
+| `3` | pitmaster could not carry it out: no log on the branch, a commit on it pitmaster did not write, a remote that diverged, git or `gh` failed. Fix what the message names, then run it again — except that a log which is not whole and a divergence are the two you must not repair: report them and stop, per rule 2. |
+
+A caller that treats `1` and `3` alike will retry a refusal and give up on an
+outage.
+
+## Sharing the board
+
+```sh
+pitmaster push    # publish to origin, fast-forward only
+pitmaster pull    # take what origin published, fast-forward only
+```
+
+Push when you have finished recording, unless you were told not to publish: a
+board only this copy holds is a board nobody else can read, and every unpushed
+act is one more that a divergence would strand. A `push` this copy is not
+entitled to make exits 3 on git's own error and changes nothing — **the board
+is fine**, every verb still reads it, and the only thing wrong is that it is
+unpublished. Say so and carry on; there is nothing there to repair.
+
+Both speak to `origin`, and no flag names another. If this copy and the remote
+have each appended events, they are **divergent** rather than one being behind:
+`push` and `pull` both exit 3 and move nothing. Nothing merges two logs and no
+verb does, because no reading of two divergent lines is not somebody's judgment
+about which events to keep — and that judgment is the one rule 2 keeps out of
+your hands. **Report the divergence and stop.** Taking either tip drops the
+other's events, so do not reset the branch, delete it, or move it with
+`git update-ref` to get a push through.
+
+## Merges and pull requests
+
+A pull request body may carry a `Task: <id>` trailer: first word `Task:`,
+matched case-insensitively, anywhere in the body, several ids comma-separated.
+It is an enrichment and never an obligation — a body naming no task passes with
+nothing reported, and a task may be completed with no pull request at all.
+`Task: none` alone is refused; it carries the category of what the work was
+instead, as `Task: none plan`, or `Task: none (plan, registry)` for more
+than one.
+
+```sh
+pitmaster check --body body.md --pr owner/repo#7 [--author <who>]
+pitmaster sync      --forge owner/repo --since 2026-12-01T00:00:00Z
+pitmaster reconcile --forge owner/repo --since 2026-12-01T00:00:00Z
+```
+
+`check` judges one pull request's trailer against the board and needs no
+network. `sync` and `reconcile` ask GitHub through `gh`, authenticated as `gh`
+is, and both require `--forge` and `--since`. `sync` is the only writer of
+`shipped` and records under its own actor. `reconcile` writes nothing and exits
+1 where it found a disagreement, which is a question for a person rather than
+something to go and fix.
+
+## What this skill is not for
+
+- **A repository with no board, and no instruction to start one.** `init`
+  creates state deliberately; do not put a board on a repository nobody asked to
+  track. A single session's own step list is not a pitmaster board either — this
+  records a project's accepted work, not an agent's plan for the next hour.
+- **Prose.** Plans, designs, specifications, reasoning and citations stay in the
+  repository's files, where people read them and review them. pitmaster holds
+  ids, titles, tags, dependencies and criteria, and nothing else.
+- **Running anything.** It does not run a criterion's command, does not build,
+  does not test, and does not verify a result.
+- **Scheduling.** There are no times in the log, and no estimates, priorities or
+  assignment: an event carries no clock, and the log is ordered by its own
+  position so that two copies agree about order without agreeing about a clock.
+- **A security boundary.** A closer supplies its own evidence and names its own
+  actor, and one credential can spell either. The guarantee is a record of who
+  said what, not proof that they were entitled to say it.
