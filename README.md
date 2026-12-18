@@ -1,9 +1,9 @@
 # pitmaster-claude
 
 Claude Code plugin for [pitmaster](https://github.com/jhoblitt/pitmaster):
-tracking task state in a git-backed event log, so a task is done because its
-acceptance obligations were checked rather than because its pull requests
-merged.
+tracking task state in a git-backed event log, so a task is done because
+somebody accepted it against its acceptance criteria rather than because its
+pull requests merged.
 
 [![workflow-lint](https://github.com/jhoblitt/pitmaster-claude/actions/workflows/workflow-lint.yml/badge.svg)](https://github.com/jhoblitt/pitmaster-claude/actions/workflows/workflow-lint.yml)
 
@@ -14,20 +14,34 @@ merged.
 /plugin install pitmaster@pitmaster-claude
 ```
 
-The plugin drives the `pitmaster` binary; install it separately from
-[jhoblitt/pitmaster](https://github.com/jhoblitt/pitmaster).
+The plugin drives the `pitmaster` binary, which it does not ship: install it
+from [jhoblitt/pitmaster](https://github.com/jhoblitt/pitmaster) and put it on
+`PATH`.
 
-## Usage
+## What it does
 
-The skill fires when task state comes up: registering or claiming a task,
-recording what acceptance checked, marking one done, or asking what is in
-flight, ready or blocked. Its one standing rule is that status is read from
-the tool rather than derived by hand.
+One skill, `pitmaster`. It fires when task state is read or changed in a
+repository pitmaster tracks — adding tasks with their dependencies, tags and
+acceptance criteria, starting one, recording what a run said, accepting it,
+overriding a gate, reading the board or the dependency graph, publishing the
+log, or judging a pull request's `Task:` trailer.
 
-## Status
+It is written for an agent rather than for a reader, so it leads with the rules
+the tool exists to enforce: task state lives only in pitmaster's own log, so
+editing a file to change a task changes nothing and a commit made by hand on
+the log branch is refused outright; status is read from the tool, never derived
+from plan files or merged pull requests; and pitmaster runs no command and
+verifies no result, so a result is recorded because the actor on it observed
+it — a criterion naming somebody else's judgment being closed over with
+`force`, where the board shows it, rather than attested. It carries the exact
+invocation of every verb, the schema of every file one reads, the name of every
+refusal a gate raises with what to do about each, and the exit-code contract.
+For the corners past that it points at `pitmaster <verb> --help`, which ships
+in the binary and cannot drift from it.
 
-Pre-release. The plugin version stays at `0.0.0` until pitmaster implements
-the verbs the skill describes.
+pitmaster's own [README](https://github.com/jhoblitt/pitmaster#readme) is the
+guide for a person, and `docs/design.md` there is the canonical description of
+the tool.
 
 ## License
 
