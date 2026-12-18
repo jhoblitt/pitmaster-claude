@@ -343,8 +343,22 @@ the same way.
 
 `criteria --name` ADDS one to the list and refuses a name the task already
 declares. `criteria -f` states the WHOLE list and replaces it, which is how one
-is rewritten or dropped. The list may not be emptied, and may not change at all
-under an acceptance that was pinned to it — `retract` first.
+is rewritten or dropped. The list may not be emptied, and under an acceptance
+pinned to it both forms are exit 2 (`<id> is accepted, and its acceptance was
+pinned to the criteria it was judged against`) — `retract` first. Until that
+close, `--name` stays open, so a criterion a task turns out to need can still be
+added while the work is in progress.
+
+**Give your own work a criterion of its own.** Where a task's acceptance turns
+on somebody else's judgment and you expect to verify something yourself along
+the way, write both when you add it: theirs, and one naming the check you will
+make. A task whose *only* criterion is somebody else's judgment **can hold no
+result at all** — answering theirs is the attestation rule 4 forbids, and the
+board holds no prose, so your own verification lands nowhere and the task's
+whole log reads `added`, `started`, `forced`, `closed`. That is a real cost of
+writing the task that way, and it is far cheaper to see before the task is added
+than after: a criterion added once the evidence is in hand is an obligation
+written backwards, and a reader can tell.
 
 No verb changes a title, renames an id or takes a task off the board: `add` is
 the only verb that sets a title, and a mistyped id stays on it. Get both right
@@ -467,7 +481,11 @@ prohibition in its commonest form.
   requires the acceptance, `in_progress` with the criterion openly unanswered
   is the truer record. A `!forced` is worth less the more freely it is spent.
 - Record everything you *did* observe as its own result, by its own criterion,
-  and force only the one you cannot answer. A force is one refusal wide.
+  and force only the one you cannot answer. A force is one refusal wide. This
+  needs a criterion of your own to exist, which is why a task of this kind is
+  written with one from the start — see "Give your own work a criterion of its
+  own"; on a task that declares theirs and nothing else there is nowhere to put
+  what you checked.
 - When the person does look afterwards: `retract --reason '<...>'`, let them
   `record` their answer, and `close` again. The criterion then reads
   `answered: true` with their actor on it — and the task still reads `!forced`,
