@@ -101,10 +101,16 @@ assuming. The flag wins over the variable where both are set.
 Every verb that writes an event requires it and is otherwise exit 2 (`--actor
 is required`), checked before anything else — there is no fallback to git's
 `user.name`, because inferring an actor would record a judgment as somebody who
-typed nothing. `init`, `push`, `pull` and the reading verbs need none. The
-string is stored verbatim as the `actor` of every event the call writes and is
-published with the log, so use something that identifies you as an agent and
-the work you are on.
+typed nothing. `init`, `push`, `pull` and the reading verbs need none.
+
+The string is stored, printed and quoted back **verbatim**: it is the `actor` on
+every event the call writes, it becomes part of the refusal name
+`start:claimed:<who>`, and it is published with the log. So give it a shape —
+one short token, no spaces, `<what you are>/<what you are working on>`, as in
+`claude-agent/duration-parser` — and use that same one on every call of a run.
+Nothing secret goes in it, and nothing that varies between calls: a timestamp or
+a process id in there makes your second call look like somebody else, in a
+record nothing edits.
 
 Then find out whether the board exists:
 
@@ -141,8 +147,8 @@ pitmaster init
 the branch and nothing else — no task, and no file in the tracked repository.
 It is the only verb that creates the log, and it is idempotent: run on a
 repository that already has one it prints `the log is already on
-pitmaster-state, at <id>` and writes nothing. Tasks come after, as their own
-verbs.
+pitmaster-state, at <id>` and writes nothing. It needs no commit — a repository
+whose history is empty takes a board — and tasks come after, as their own verbs.
 
 Every verb takes `--repo`, default `.`, which git resolves to the enclosing
 repository, so they run from a subdirectory as well as from the root. Ids
@@ -231,6 +237,7 @@ results:
     tree: 9a1f7b546f80fb79e59b7e1f5cbba1bc11bb36dc
     data:
       exit: 0
+      worktree: clean        # what `git status --porcelain` said after the run
       tail: |
         ok  example.com/app/internal/store  0.42s
 ```
@@ -248,7 +255,10 @@ results:
   a modified tracked file, or untracked *source* the run read, does not, and
   that is the case to commit or drop the field over. A tree that does not hold
   the code the run exercised is a referent that looks checkable and is false,
-  which is the opposite of what the field is for.
+  which is the opposite of what the field is for. **Record what that check
+  said**, as `worktree:` beside the tree — `clean`, or the lines it printed.
+  The check is what makes the tree id worth anything, and a reader who does not
+  find it cannot tell a tree you verified from one you assumed.
 - `data` is required, must say something, and is never interpreted: it is a map
   of whatever keys the answer needs, and `exit`, `tail` and `attest` are no more
   privileged than one naming the command you actually ran, which is worth
@@ -370,7 +380,11 @@ written backwards, and a reader can tell.
 
 No verb changes a title, renames an id or takes a task off the board: `add` is
 the only verb that sets a title, and a mistyped id stays on it. Get both right
-the first time, and read an `add -f` file back before feeding it.
+the first time, and read an `add -f` file back before feeding it. That is the
+one input worth writing to a file for: a heredoc cannot be read back, and `add`
+is where a typo is permanent, while a results file says things that are freely
+answered again — so `add -f <file>` and `record -f -` is the pairing, not a
+rule about `-f` in general.
 
 A planning session puts many on the board at once:
 
