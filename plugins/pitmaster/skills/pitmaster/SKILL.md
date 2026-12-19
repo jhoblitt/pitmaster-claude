@@ -443,6 +443,13 @@ lists every refusal both gates raise against that task *right now*, each with
 its name in parentheses. A gate line is not a fault to fix: a task you just
 started always refuses a second start.
 
+**A gate line cuts the criterion's text, and never the name.** Its message is
+bounded at 96 characters and ends in `…`, while the name in the parentheses
+after it is never bounded however long it runs — which is what makes copying the
+name out of this rendering sound. The criterion's text, and the command under
+it, print whole in the `criteria` block above, so a line that ends in `…` is a
+cut message and not a short criterion: read what the criterion asks up there.
+
 | Refusal | What to do about it |
 |---|---|
 | `start:incomplete`, `close:incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise this kind and **each takes its own `force`** — an override of the start one does not get you past the close one. |
