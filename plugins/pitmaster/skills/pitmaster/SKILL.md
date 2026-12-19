@@ -58,7 +58,10 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    pitmaster runs no command and reads nothing inside `data`: `exit: 0` is a
    value it stores, not a check it made, and a close whose only result was
    `exit: 1` is accepted without complaint. Run what the criterion names, read
-   what it said, record that.
+   what it said, record that. Where `--attest` answers a criterion whose
+   definition names a command, `record` and `close` say this rule back to you on
+   standard error — "The warning a write gives", below, is what to do when they
+   do.
 
    Reading the code is not reading somebody's review of the code. A criterion
    whose text names another party's judgment — *a person has read the diff*,
@@ -342,6 +345,43 @@ a dead agent still holding one. `retract` withdraws an acceptance, putting the
 task back to `in_progress` under its original claimant, and does not cascade: a
 dependent that had already started is reported and left exactly as it is.
 
+### The warning a write gives, and why it is right
+
+Where `--attest` answers a criterion whose definition names a command, `record`
+and `close` both warn on standard error, naming each criterion and its command.
+The answer is written anyway, the exit code is unchanged, and nothing about the
+warning enters the log:
+
+```
+pitmaster: warning: --attest answered 1 criterion a command could have settled, and pitmaster runs no command:
+  suite  $ "go test ./..."
+```
+
+Three further lines say that the record will show the criterion answered exactly
+as a run would have left it, that no reading tells the two apart, and that
+attesting is for when that is the honest answer.
+
+**It is correct. It is rule 4 said by the tool, and it is the only thing that
+will ever say it.** One piece of the binary's own advice is wrong and marked so
+above — the `init` a missing log suggests, which forks a board the remote
+already publishes — and that is a refusal guessing about a repository it cannot
+see. This is the opposite kind of statement: that the answer arrived through the
+flag is the one fact a write knows and no later reading can recover, because it
+cannot be written down without becoming another free-form key in `data`. After
+the event lands, `show`, the board and `history` read exactly as they would have
+had the command run.
+
+So do not file it with the advice above, do not filter it, and do not answer it
+by rewording the attestation. Answer it by running what the criterion names and
+recording what it said against the tree it ran on. Where that is genuinely
+impossible — the command is broken, the environment it ran in is gone —
+attesting *is* the honest answer: keep it, and say in the attestation's own text
+why nothing ran, because `history` is the one place somebody will find that.
+
+The flag is the whole signal. It never warns for a criterion that names no
+command, and never for `-f`, whatever that file's `data` says — a result stated
+in a file is the act this asks for — so silence is not a verdict on an answer.
+
 ## Putting tasks on the board
 
 ```sh
@@ -502,7 +542,7 @@ each take such a task to `done`, and they write opposite records:
 
 | What you run | What the board then says |
 |---|---|
-| `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[judgment, answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. |
+| `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[judgment, answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. Nothing warns, either: the warning above fires only where a criterion names a command, and one naming somebody else's judgment names none. |
 | `force <id> --overrides close:uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false` and `[judgment, unanswered]` still in the brief, with `forced: true`, `forced_over: [close:uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand`. |
 
 **The second is the honest record, and it is the one to use.** It says on the
