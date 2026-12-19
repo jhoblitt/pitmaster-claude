@@ -187,6 +187,19 @@ dependency naming it, say — and no `add` ever brought it into being. That is
 plain `show`; `show <id> --spec` on such an id is exit 2, because there is no
 definition to emit.
 
+**Every criterion carries what kind of obligation it is, in both renderings**:
+`obligation: command` or `obligation: judgment` in the YAML, and in the brief
+the same word leads the bracket, ahead of what the log says about the
+criterion: `[judgment, unanswered]`, `[command, answered]`, `[command, answered
+against <the tree that answer named>]`. It comes from the definition and from
+nothing else — whether the criterion names a command — so an answer arriving
+never moves it, and **`obligation: command` is not a record that the command
+ran.** pitmaster runs none. A brief for a task carrying any command-settled
+criterion says that under the list, in those words: `pitmaster ran no command:
+an answer is whatever was recorded, and history <id> prints it`. The YAML
+carries the word and no prose, and `show --spec` carries neither, emitting the
+settable subset of a definition rather than what is derived from one.
+
 For deciding what to do next, and for a person:
 
 ```sh
@@ -293,11 +306,12 @@ results:
 
 An answer records as answered whatever it says. `show` and the brief report an
 attestation exactly as they report an exit code somebody read — `answered:
-true`, `[answered]` — and only `history` carries its text, which nobody reading
-the board opens. So an attestation of somebody else's look, however carefully
-hedged in its own prose, publishes a board on which a review that never
-happened is indistinguishable from one that did. "Whose look answers it", below,
-is how somebody else's is recorded instead.
+true`, `[judgment, answered]`, and `[command, answered]` where the criterion
+names a command nobody ran — and only `history` carries its text, which nobody
+reading the board opens. So an attestation of somebody else's look, however
+carefully hedged in its own prose, publishes a board on which a review that
+never happened is indistinguishable from one that did. "Whose look answers it",
+below, is how somebody else's is recorded instead.
 
 Then accept it:
 
@@ -474,12 +488,13 @@ pitmaster start <id>     # an ordinary start, which finds the refusal covered
 
 ### Whose look answers it: attest your own, force somebody else's
 
-A criterion that no command settles splits in two, and **the discriminator is
-whose look, not whether a person looked.** A check you made yourself — you read
-the output against the sample, you ran the fixture past the spec by hand — is
-your own observation, and `record`/`close` is what answers it: an attestation,
-in the file form where it has a tree to name. That a person did the looking is
-not what sends a criterion here.
+A criterion that no command settles — `obligation: judgment`, in both
+renderings — splits in two, and **the discriminator is whose look, not whether
+a person looked.** A check you made yourself — you read the output against the
+sample, you ran the fixture past the spec by hand — is your own observation,
+and `record`/`close` is what answers it: an attestation, in the file form where
+it has a tree to name. That a person did the looking is not what sends a
+criterion here.
 
 What sends it here is a criterion whose text names somebody **else's**
 judgment, which whoever did the work cannot answer at all. Two mechanisms will
@@ -487,8 +502,8 @@ each take such a task to `done`, and they write opposite records:
 
 | What you run | What the board then says |
 |---|---|
-| `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. |
-| `force <id> --overrides close:uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false`, `forced: true`, `forced_over: [close:uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand` in the brief. |
+| `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[judgment, answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. |
+| `force <id> --overrides close:uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false` and `[judgment, unanswered]` still in the brief, with `forced: true`, `forced_over: [close:uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand`. |
 
 **The second is the honest record, and it is the one to use.** It says on the
 board what the first says only in a log nobody opens, and its reason — which
