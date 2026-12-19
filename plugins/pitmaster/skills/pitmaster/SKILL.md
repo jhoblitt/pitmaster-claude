@@ -216,7 +216,8 @@ board: setting `PITMASTER_OUTPUT` leaves it writing Mermaid.
 
 The states are `draft` (added, with nothing yet saying what finishing it means),
 `blocked`, `ready`, `in_progress`, `shipped` (the work merged and nobody has
-accepted it — only `sync` records this), `done`, and `unadded`.
+accepted it — only `sync` records this, so a task whose work never merged goes
+from `in_progress` to `done` without entering it), `done`, and `unadded`.
 
 ## Working a task
 
