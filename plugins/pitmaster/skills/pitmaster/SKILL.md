@@ -280,7 +280,11 @@ results:
   true is that you looked. There is no `--tree` to go with it — `record` has
   `--attest` and `-f` and nothing else — so a hand check against code is the
   same answer written in the file form, `tree` beside a `data.attest` saying
-  what you looked at and what you found.
+  what you looked at and what you found. The flag repeats: several in one call
+  answer several criteria, as one act and one event, and `close` names each of
+  them in its result line. Where more than one of them answers a criterion whose
+  definition names a command, `record` and `close` warn once on standard error,
+  with the count of them and a line for each.
 - Answering the same criterion twice is not an error: the later answer is what
   the gate reads, and the earlier one stays in the log. **Recording when it
   happens means later work can leave an earlier result naming a tree the code
