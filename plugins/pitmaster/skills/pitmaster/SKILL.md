@@ -410,6 +410,13 @@ else: it must be **done** before the task may start — not merged, not shipped.
 A unit is a tag (`unit: <value>`), not a field, and the board groups by any
 tag's key. A criterion carries a name of its own, because a result names it.
 
+**`depend` is the one of these that a gate stands in front of**, so declare the
+edges while the task is still a draft. An edge onto an unfinished task, from a
+task whose own work has already begun, is refused as `violated:<dep>` — see
+"When a gate refuses". The others refuse only what a definition cannot be: an
+edge to an id nothing declares, a cycle, a duplicate id, a criterion on a task
+that does not exist. **None of those is forceable**, and no flag makes them so.
+
 **`--command` is optional, and a criterion a person settles carries none.** The
 command is recorded so that the obligation says what would answer it, and a
 criterion nothing can run — a person has read the diff, the owner approved the
@@ -490,9 +497,14 @@ one key.
 
 ## When a gate refuses
 
-Two gates. The **start gate** asks whether every dependency is done and whether
-the task has acceptance criteria at all. The **acceptance gate** asks whether
-anybody is working on it and whether every criterion is answered.
+Three questions get asked. The **start gate** asks whether every dependency is
+done and whether the task has acceptance criteria at all. The **acceptance
+gate** asks whether anybody is working on it and whether every criterion is
+answered — and `record` asks that first question at the earlier moment, under
+the same name. **Declaring a dependency asks one of its own**: `depend` refuses
+an edge onto an unfinished task from a task whose own work has already begun —
+in progress, merged or accepted — because such an edge is broken the moment it
+exists, the task being already past the gate the edge would have held it at.
 
 Each refusal has a name — `<kind>` or `<kind>:<subject>` — and **it is named for
 the fact, never for the gate that saw it**. Two gates asking one question raise
@@ -508,7 +520,9 @@ pitmaster show <id> --output text
 
 lists every refusal both gates raise against that task *right now*, each with
 its name in parentheses. A gate line is not a fault to fix: a task you just
-started always refuses a second start.
+started always refuses a second start. `violated:<dep>` is the one refusal no
+reading can show you, because nothing on a board says which edge you are about
+to write.
 
 **A gate line cuts the criterion's text, and never the name.** Its message is
 bounded at 96 characters and ends in `…`, while the name in the parentheses
@@ -518,15 +532,16 @@ command under it, print whole in the `criteria` block above, so a line that ends
 in `…` is a cut message and not a short criterion: read what the criterion asks
 up there.
 
-| Refusal | What to do about it |
-|---|---|
-| `incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise it, under this one name, and **each takes its own `force`** — an override at the start does not get you past the close. |
-| `blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force. There is one refusal per dependency, and a single `--force` waives every one of them that stands: where only one of several is the exception you mean, there is no way to say so. |
-| `claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
-| `unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `record` and the acceptance gate raise it under this one name. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
-| `uncovered:<criterion>` | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
-| `undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
-| `unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
+| Refusal | A waiver of it | What to do about it |
+|---|---|---|
+| `incomplete` | asked again | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise it under this one name, and a start forced past it meets it again at the close, because writing them is what was expected in between. |
+| `blocked:<dep>` | carries | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force. There is one refusal per dependency, and a single `--force` waives every one of them that stands: where only one of several is the exception you mean, there is no way to say so. |
+| `claimed:<who>` | asked again | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
+| `unclaimed` | asked again | nobody is working on it, so there is nothing to record against or to accept. `record` and the acceptance gate raise it under this one name. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
+| `uncovered:<criterion>` | asked again | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
+| `violated:<dep>` | asked again | `depend` only: this task has already begun and `<dep>` is unfinished, so the edge gates nothing and is broken on arrival. Finish `<dep>`, declare the edge on a task nobody has started, or force — and read "How far a waiver reaches" before forcing, because forcing this does not get the close through. An edge removed with `undepend` and declared again is its own decision, and takes its own force. |
+| `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
+| `unadded` | asked again | the board holds no such task. `pitmaster add <id> '<title>'` first, and **never force this one.** A forced start writes a claim against an id nothing declares, and the board then carries a titleless `unadded  !forced  no definition` row, counted in its totals, whose mark the later `add` does not take off. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
 
 Overriding one is `--force '<why>'` on the act the gate refused, and it is one
 command:
@@ -572,6 +587,53 @@ four are every act a gate stands in front of; `add`, `stop`, `retract`,
   true`, `forced_over` and the board's `!forced` are never cleared, by any
   verb, because an exception that disappears on the next ordinary event is one
   nobody can audit. A task accepted over a refusal reads `!forced` for good.
+
+### How far a waiver reaches
+
+Forcing past a refusal at one act does not always get you past the same refusal
+at the next, and which it is turns on **what the fact is about**:
+
+> A waiver **carries** when the fact is about something outside this task. It is
+> **asked again** when it is about this task's own completeness.
+
+A dependency is another task. Nothing you do here changes whether that one is
+done, so `blocked:<dep>` and `undeclared:<dep>` carry: a dependency forced past
+at the start is one the close finds covered, and you never meet the identical
+sentence twice. Everything else is about this task, and **the expectation
+between one act and the next is that you fixed it** — which is the whole job of
+the gate that asks again. So `incomplete`, `unclaimed`, `claimed:<who>`,
+`uncovered:<criterion>`, `violated:<dep>` and `unadded` are each asked at every
+act that raises them, and every one of those acts carries its own `--force`.
+Waiving "I may begin before anybody wrote down what finishing this means" is not
+waiving "accept this with nothing defining acceptance"; waiving "record a result
+against work nobody holds" is not waiving "accept work nobody did".
+
+**The brief says which, against each override, and that line is the one to
+read:**
+
+```
+overrides that still stand
+  incomplete   asked again at every gate
+  blocked:T-2  carries to every gate that asks
+```
+
+Those two sentences are the whole vocabulary. A name in that list appears again
+under `the acceptance gate refuses` below it — that is ordinary and not a
+contradiction, because the gate lines report the condition as things stand. The
+marker is the only thing saying whether the next act will be held by it: a
+`carries` name below is a refusal your close will find covered, an `asked
+again` name below is one your close will meet. Read the marker before you
+decide the close is a formality.
+
+**`depend --force` is the case where that matters most.** It waives
+`violated:<dep>` and nothing else — never the `blocked:<dep>` the edge it just
+wrote creates — so the task is marked `!forced` and the acceptance still waits
+for the dependency. That is the point of declaring one: if the two were a single
+fact, a dependency added to work already under way would gate nothing at all. A
+`violated` override is also the one that never shows up under `overrides that
+still stand`, because its refusal is about an act and no reading of a board can
+raise it; `history` is where it is recorded, and the row's `!forced` is what says
+the state rests on it.
 
 ### Whose look answers it: attest your own, force somebody else's
 
