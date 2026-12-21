@@ -37,7 +37,11 @@ it — a criterion naming somebody else's judgment being closed over with
 says what the `obligation` word on every criterion means and what it does not —
 that the definition names a command, never that one ran — and that the warning
 an `--attest` on such a criterion earns is correct, unlike the one piece of the
-binary's own advice the skill tells an agent to disregard. It carries the exact
+binary's own advice the skill tells an agent to disregard. It says that a board
+is a branch, that a copy of a branch can be stale, and that the freshness line
+every `status` prints is therefore read before the rows beneath it are
+believed — branching on the state it names rather than on its counts, which read
+alike where a second `init` has left two boards behind. It carries the exact
 invocation of every verb, the schema of every file one reads, the name of every
 refusal a gate raises with what to do about each and how far a waiver of it
 reaches, and the exit-code contract. For the corners past that it points at
