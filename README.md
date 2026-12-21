@@ -33,7 +33,11 @@ the log branch is refused outright; status is read from the tool, never derived
 from plan files or merged pull requests; and pitmaster runs no command and
 verifies no result, so a result is recorded because the actor on it observed
 it — a criterion naming somebody else's judgment being closed over with
-`force`, where the board shows it, rather than attested. It carries the exact
+`force`, where the board shows it, rather than attested. It says what the
+`obligation` word on every criterion means and what it does not — that the
+definition names a command, never that one ran — and that the warning an
+`--attest` on such a criterion earns is correct, unlike the one piece of the
+binary's own advice the skill tells an agent to disregard. It carries the exact
 invocation of every verb, the schema of every file one reads, the name of every
 refusal a gate raises with what to do about each, and the exit-code contract.
 For the corners past that it points at `pitmaster <verb> --help`, which ships
