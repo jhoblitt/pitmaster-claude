@@ -563,7 +563,7 @@ up there.
 | `uncovered:<criterion>` | asked again | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
 | `violated:<dep>` | asked again | `depend` only: this task has already begun and `<dep>` is unfinished, so the edge gates nothing and is broken on arrival. Finish `<dep>`, declare the edge on a task nobody has started, or force — and read "How far a waiver reaches" before forcing, because forcing this does not get the close through. An edge removed with `undepend` and declared again is its own decision, and takes its own force. |
 | `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
-| `unadded` | asked again | the board holds no such task. `pitmaster add <id> '<title>'` first, and **never force this one.** A forced start writes a claim against an id nothing declares, and the board then carries a titleless `unadded  !forced  no definition` row, counted in its totals, whose mark the later `add` does not take off. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
+| `unadded` | **never waived** | the board holds no such task. `pitmaster add <id> '<title>'` first. No `--force` reaches this one: a start naming it is refused, exit 1, and the refusal says so — the way past is `add`, which is the one act that makes a task exist. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
 
 Overriding one is `--force '<why>'` on the act the gate refused, and it is one
 command:
@@ -624,8 +624,10 @@ at the start is one the close finds covered, and you never meet the identical
 sentence twice. Everything else is about this task, and **the expectation
 between one act and the next is that you fixed it** — which is the whole job of
 the gate that asks again. So `incomplete`, `unclaimed`, `claimed:<who>`,
-`uncovered:<criterion>`, `violated:<dep>` and `unadded` are each asked at every
-act that raises them, and every one of those acts carries its own `--force`.
+`uncovered:<criterion>` and `violated:<dep>` are each asked at every act that
+raises them, and every one of those acts carries its own `--force`. `unadded`
+is in neither list: no `--force` waives it at all, so there is no reach to ask
+about.
 Waiving "I may begin before anybody wrote down what finishing this means" is not
 waiving "accept this with nothing defining acceptance"; waiving "record a result
 against work nobody holds" is not waiving "accept work nobody did".
