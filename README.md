@@ -28,18 +28,18 @@ graph, publishing the log, or judging a pull request's `Task:` trailer.
 
 It is written for an agent rather than for a reader, so it leads with the rules
 the tool exists to enforce: task state lives only in pitmaster's own log, so
-editing a file to change a task changes nothing and a commit made by hand on
-the log branch is refused outright; status is read from the tool, never derived
-from plan files or merged pull requests; and pitmaster runs no command and
-verifies no result, so a result is recorded because the actor on it observed
-it — a criterion naming somebody else's judgment being closed over with
-`close --force '<why>'`, where the board shows it, rather than attested. It
-says what the `obligation` word on every criterion means and what it does not —
-that the definition names a command, never that one ran — and that the warning
-an `--attest` on such a criterion earns is correct, unlike the one piece of the
-binary's own advice the skill tells an agent to disregard. It says that a board
-is a branch, that a copy of a branch can be stale, and that the freshness line
-every `status` prints is therefore read before the rows beneath it are
+editing a file to change a task changes nothing and a commit made by hand on the
+log branch is refused outright; status is read from the tool, never derived from
+plan files or merged pull requests; and pitmaster runs no command and verifies
+no result, so a result is recorded because the actor on it observed it — a
+criterion naming somebody else's judgment being closed over with `close --force
+'<why>'`, where the board shows it, rather than attested. It says what the
+`obligation` word on every criterion means and what it does not — that the
+definition names a command, never that one ran — and that the warning an
+`--attest` on such a criterion earns is correct. It says how to tell a
+repository with no board from a clone that has not taken one. It says that a
+board is a branch, that a copy of a branch can be stale, and that the freshness
+line every `status` prints is therefore read before the rows beneath it are
 believed — branching on the state it names rather than on its counts, which read
 alike where a second `init` has left two boards behind. It carries the exact
 invocation of every verb, the schema of every file one reads, the name of every

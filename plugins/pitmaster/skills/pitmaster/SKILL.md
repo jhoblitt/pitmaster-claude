@@ -145,18 +145,23 @@ pitmaster status --output yaml
 ```
 
 - **exit 0** — that is the board.
-- **exit 3, "the log does not exist"** — find out whether a board exists before
-  doing anything about it, because the two answers call for opposite verbs:
+- **exit 3, "the log does not exist"** — read which verb the refusal ends by
+  naming, because the two call for opposite things. **`pitmaster pull takes
+  it`** means this copy has already heard origin publish a board: run
+  `pitmaster pull`. `init` there is refused, exit 1, and creates nothing.
+  **`pitmaster init creates it`** means only that this copy has heard of none.
+  It asked no network, so a board published since this copy last fetched is one
+  it cannot see, and an `init` then starts a *second* log that shares no commit
+  with the first and that `push` can never publish. Ask the remote before
+  running it:
 
   ```sh
   git ls-remote --heads origin pitmaster-state
   ```
 
-  Output means the remote publishes a board this copy has not taken: run
-  `pitmaster pull`. The advice to `init` printed with that refusal is wrong
-  here — `init` starts a *second* log, and `push` then refuses to publish it
-  over the remote's. No output and exit 0 means nothing holds a board, which
-  is the only case `init` is for. **Exit 128 is not an answer**: git could not
+  Output means the remote publishes a board after all: run `pitmaster pull`.
+  No output and exit 0 means nothing holds a board, which is the only case
+  `init` is for. **Exit 128 is not an answer**: git could not
   ask. Where `git remote` lists no `origin` there is nowhere a board could have
   been published, so treat it as no output; where it does list one, the remote
   was not reached and may hold a board, so fix that before running `init`.
@@ -173,11 +178,13 @@ pitmaster init
 ```
 
 `init` takes no arguments and no flags of its own, needs no actor, and creates
-the branch and nothing else — no task, and no file in the tracked repository.
-It is the only verb that creates the log, and it is idempotent: run on a
-repository that already has one it prints `the log is already on
-pitmaster-state, at <id>` and writes nothing. It needs no commit — a repository
-whose history is empty takes a board — and tasks come after, as their own verbs.
+the branch and nothing else — no task, and no file in the tracked repository. It
+is the only verb that creates the log, and it is idempotent: run on a repository
+that already has one it prints `the log is already on pitmaster-state, at <id>`
+and writes nothing. In a clone that has heard origin publish a board and has not
+taken it, it exits 1 and names `pull`; no flag overrides that. It needs no
+commit — a repository whose history is empty takes a board — and tasks come
+after, as their own verbs.
 
 Every verb takes `--repo`, default `.`, which git resolves to the enclosing
 repository, so they run from a subdirectory as well as from the root. Ids
@@ -397,21 +404,17 @@ as a run would have left it, that no reading tells the two apart, and that
 attesting is for when that is the honest answer.
 
 **It is correct. It is rule 4 said by the tool, and it is the only thing that
-will ever say it.** One piece of the binary's own advice is wrong and marked so
-above — the `init` a missing log suggests, which forks a board the remote
-already publishes — and that is a refusal guessing about a repository it cannot
-see. This is the opposite kind of statement: that the answer arrived through the
-flag is the one fact a write knows and no later reading can recover, because it
-cannot be written down without becoming another free-form key in `data`. After
-the event lands, `show`, the board and `history` read exactly as they would have
-had the command run.
+will ever say it.** That the answer arrived through the flag is the one fact a
+write knows and no later reading can recover, because it cannot be written down
+without becoming another free-form key in `data`. After the event lands, `show`,
+the board and `history` read exactly as they would have had the command run.
 
-So do not file it with the advice above, do not filter it, and do not answer it
-by rewording the attestation. Answer it by running what the criterion names and
-recording what it said against the tree it ran on. Where that is genuinely
-impossible — the command is broken, the environment it ran in is gone —
-attesting *is* the honest answer: keep it, and say in the attestation's own text
-why nothing ran, because `history` is the one place somebody will find that.
+So do not filter it, do not take it for noise, and do not answer it by rewording
+the attestation. Answer it by running what the criterion names and recording
+what it said against the tree it ran on. Where that is genuinely impossible —
+the command is broken, the environment it ran in is gone — attesting *is* the
+honest answer: keep it, and say in the attestation's own text why nothing ran,
+because `history` is the one place somebody will find that.
 
 The flag is the whole signal. It never warns for a criterion that names no
 command, and never for `-f`, whatever that file's `data` says — a result stated
@@ -536,6 +539,10 @@ an edge onto an unfinished task from a task whose own work has already begun —
 in progress, merged or accepted — because such an edge is broken the moment it
 exists, the task being already past the gate the edge would have held it at.
 
+**A task that is already `done` is refused before any of that matters**: a
+`start` or a `close` of one is `accepted`, with or without `--force`, and writes
+nothing. The acceptance stands until `retract` withdraws it.
+
 Each refusal has a name — `<kind>` or `<kind>:<subject>` — and **it is named for
 the fact, never for the gate that saw it**. Two gates asking one question raise
 one refusal under one name: whether a dependency is done, whether anybody wrote
@@ -572,6 +579,7 @@ up there.
 | `violated:<dep>` | asked again | `depend` only: this task has already begun and `<dep>` is unfinished, so the edge gates nothing and is broken on arrival. Finish `<dep>`, declare the edge on a task nobody has started, or force — and read "How far a waiver reaches" before forcing, because forcing this does not get the close through. An edge removed with `undepend` and declared again is its own decision, and takes its own force. |
 | `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `unadded` | **never waived** | the board holds no such task. `pitmaster add <id> '<title>'` first. No `--force` reaches this one: a start naming it is refused, exit 1, and the refusal says so — the way past is `add`, which is the one act that makes a task exist. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
+| `accepted` | **never waived** | the task is already `done`, so there is nothing to start and nothing to accept. If the acceptance stands, you are finished: do nothing. If it should not stand, `pitmaster retract <id> --reason '<why>'` withdraws it, and the task can then be worked and closed again. A `--force` is refused whole, exit 1, and records no override. |
 
 Overriding one is `--force '<why>'` on the act the gate refused, and it is one
 command:
@@ -636,8 +644,8 @@ between one act and the next is that you fixed it** — which is the whole job o
 the gate that asks again. So `incomplete`, `unclaimed`, `claimed:<who>`,
 `uncovered:<criterion>` and `violated:<dep>` are each asked at every act that
 raises them, and every one of those acts carries its own `--force`. `unadded`
-is in neither list: no `--force` waives it at all, so there is no reach to ask
-about.
+and `accepted` are in neither list: no `--force` waives them at all, so there is
+no reach to ask about.
 Waiving "I may begin before anybody wrote down what finishing this means" is not
 waiving "accept this with nothing defining acceptance"; waiving "record a result
 against work nobody holds" is not waiving "accept work nobody did".
@@ -727,7 +735,7 @@ by looking yourself, and never `claimed:<who>`, whose answer is `stop`.
 | Code | What it means, and what to do |
 |---|---|
 | `0` | it did what it was asked. |
-| `1` | a gate refused, `reconcile` found two records disagreeing, or `check` failed a pull request. Retrying changes nothing: do the work, or run the same act again with `--force '<why>'`. |
+| `1` | a gate refused, `reconcile` found two records disagreeing, `check` failed a pull request, or `init` ran in a clone that already sees a published board. Retrying changes nothing: do the work, or, where a gate refused and the refusal is one a `--force` waives, run the same act again with `--force '<why>'`. |
 | `2` | the call was malformed, or the board will not take what it states — a duplicate id, a cycle, a result naming a criterion the task does not declare or a tree the repository does not hold, a missing `--actor`, a `--force` on an act nothing refused or with an empty reason. **No override covers a `2`.** Fix the call. |
 | `3` | pitmaster could not carry it out: no log on the branch, a commit on it pitmaster did not write, a remote that diverged, git or `gh` failed. Fix what the message names, then run it again — except that a log which is not whole and a divergence are the two you must not repair: report them and stop, per rule 2. |
 
@@ -795,8 +803,8 @@ time you read it.
 
 **Branch on the state, never on the counts.** Two zeroes do not mean there is
 nothing to do. Where this copy and origin share no commit — two boards rather
-than two copies of one, which is what an `init` on a repository whose remote
-already publishes a board can leave behind — each side holds only its own
+than two copies of one, which is what an `init` leaves behind when the remote
+published a board this copy had not yet heard of — each side holds only its own
 genesis, a commit that appends no event, so the state reads `diverged` with
 `0 unpublished and 0 untaken`. The text line says the two share no commit
 instead of printing a drift of nothing; the YAML says it in `state` alone. Write
