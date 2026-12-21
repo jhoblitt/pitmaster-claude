@@ -72,12 +72,34 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    `--attest`. A look of your *own* is a different thing and is yours to attest:
    "Whose look answers it", below, sorts the two and says what each records.
 
-5. **Never reach for `--force`.** There is no such flag, on any verb, and no
-   flag anywhere waives a refusal. An override is the separate `force` verb,
-   below — which this rule does not forbid: `force` is how the board records a
-   refusal somebody decided to stand over, in the open, and for a criterion
-   naming somebody else's judgment it is the honest verb while an attestation
-   is the false one.
+5. **Never answer a refusal with `--force` when you could answer it with
+   work.** The flag is real — `start`, `close`, `record` and `depend` each take
+   it, and on the right refusal it is the honest act — so what this rule forbids
+   is not the flag but the reflex it attracts: a gate exits 1, and the next
+   thing typed is the same command with `--force` on it. Stop at that moment and
+   ask the question that sorts the two cases: **could anybody here answer this
+   refusal?**
+
+   - **If going and running something would answer it, or looking yourself
+     would, that is the act.** Run the command the criterion names. Write the
+     criteria nobody wrote. `start` the task nobody holds. Finish the
+     dependency, or `stop` the dead claim. A `--force` in place of any of those
+     records an exception for a gate you could have passed, which is a false
+     statement made in one flag — and the gate was right.
+   - **Force what nobody here can answer.** A criterion naming somebody else's
+     judgment, a dependency that was done before the board existed, a command
+     whose environment is gone. For the first of those the flag is the honest
+     answer and an attestation is the false one — that is rule 4, and "Whose
+     look answers it" below says how each reads on the board. Name in the reason
+     which case it was: that reason is the only account anybody gets.
+
+   **And the mark never clears.** An override lapses from the brief once the
+   gate stops raising its refusal, but `forced: true`, `forced_over` and the
+   `!forced` beside the task are removed by no verb, ever. A force spent to save
+   five minutes stays on that row for as long as the board exists, where it
+   costs the next reader a question, and nothing you do afterwards takes it off.
+   That is the whole price of being wrong about this question, and it is paid
+   once, for good.
 
 6. **Never invent a flag, and never guess a shape.** Every shape a task needs
    is stated below — the criterion schema, the results file, `init`, the
