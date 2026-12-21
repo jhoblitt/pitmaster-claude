@@ -1,3 +1,13 @@
+## [1.0.1](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.0...v1.0.1) (2026-12-21)
+
+### Documentation
+
+* **skill:** no --force reaches unadded, so it is in neither list ([f776e57](https://github.com/jhoblitt/pitmaster-claude/commit/f776e5763e93934369e8d08c1c2c506fb141b24b))
+
+
+## What's Changed
+* docs(skill): no --force reaches unadded, so it is in neither list by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/10
+
 ## [1.0.0](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.3...v1.0.0) (2026-12-21)
 
 ### ⚠ BREAKING CHANGES
