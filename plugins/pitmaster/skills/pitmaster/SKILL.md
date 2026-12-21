@@ -108,7 +108,7 @@ typed nothing. `init`, `push`, `pull` and the reading verbs need none.
 
 The string is stored, printed and quoted back **verbatim**: it is the `actor` on
 every event the call writes, it becomes part of the refusal name
-`start:claimed:<who>`, and it is published with the log. So give it a shape —
+`claimed:<who>`, and it is published with the log. So give it a shape —
 one short token, no spaces, `<what you are>/<what you are working on>`, as in
 `claude-agent/duration-parser` — and use that same one on every call of a run.
 Nothing secret goes in it, and nothing that varies between calls: a timestamp or
@@ -229,7 +229,7 @@ pitmaster start <id>
 A start that lands prints the task's brief, which is the task statement: the
 criteria a close will have to answer, what the task waits on, and every refusal
 standing against it. Starting again a task that is already claimed — by you as
-much as by anybody — is refused as `start:claimed:<who>`, so a re-dispatched
+much as by anybody — is refused as `claimed:<who>`, so a re-dispatched
 implementer reads the brief with `pitmaster show <id> --output text`, which
 prints the same thing and changes nothing.
 
@@ -490,9 +490,13 @@ Two gates. The **start gate** asks whether every dependency is done and whether
 the task has acceptance criteria at all. The **acceptance gate** asks whether
 anybody is working on it and whether every criterion is answered.
 
-Each refusal has a name — `<verb>:<kind>` or `<verb>:<kind>:<subject>` — and
-**the name is what `force` quotes**. Do not guess it, and do not trigger a
-refusal to learn it:
+Each refusal has a name — `<kind>` or `<kind>:<subject>` — and **it is named for
+the fact, never for the gate that saw it**. Two gates asking one question raise
+one refusal under one name: whether a dependency is done, whether anybody wrote
+down what finishing a task means, and whether anybody is working on it are each
+one condition asked at more than one moment. The name is what an override
+records, what `forced_over` lists and what `history` prints, so read it rather
+than triggering a refusal to learn it:
 
 ```sh
 pitmaster show <id> --output text
@@ -511,18 +515,18 @@ cut message and not a short criterion: read what the criterion asks up there.
 
 | Refusal | What to do about it |
 |---|---|
-| `start:incomplete`, `close:incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise this kind and **each takes its own `force`** — an override of the start one does not get you past the close one. |
-| `start:blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force — one refusal per dependency, so a force past one does not cover the next. |
-| `start:claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
-| `record:unclaimed`, `close:unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
-| `close:uncovered:<criterion>` | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
-| `start:undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
-| `start:unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, and `close:unadded` is a refusal only `show` reports. |
+| `incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise it, under this one name, and **each takes its own `force`** — an override at the start does not get you past the close. |
+| `blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force — one refusal per dependency, so a force past one does not cover the next. |
+| `claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
+| `unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `record` and the acceptance gate raise it under this one name. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
+| `uncovered:<criterion>` | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
+| `undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
+| `unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
 
 Overriding one is two commands:
 
 ```sh
-pitmaster force <id> --overrides start:blocked:T-7 --reason '<why>'
+pitmaster force <id> --overrides blocked:T-7 --reason '<why>'
 pitmaster start <id>     # an ordinary start, which finds the refusal covered
 ```
 
@@ -556,7 +560,7 @@ each take such a task to `done`, and they write opposite records:
 | What you run | What the board then says |
 |---|---|
 | `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[judgment, answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. Nothing warns, either: the warning above fires only where a criterion names a command, and one naming somebody else's judgment names none. |
-| `force <id> --overrides close:uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false` and `[judgment, unanswered]` still in the brief, with `forced: true`, `forced_over: [close:uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand`. |
+| `force <id> --overrides uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false` and `[judgment, unanswered]` still in the brief, with `forced: true`, `forced_over: [uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand`. |
 
 **The second is the honest record, and it is the one to use.** It says on the
 board what the first says only in a log nobody opens, and its reason — which
@@ -583,7 +587,7 @@ prohibition in its commonest form.
 
 This is the `force` rule 5 does not forbid. Force a refusal nobody here can
 answer; never force one you could answer by going and running something, or by
-looking yourself, and never `start:claimed:<who>`, whose answer is `stop`.
+looking yourself, and never `claimed:<who>`, whose answer is `stop`.
 
 ## Exit codes
 
