@@ -1,3 +1,15 @@
+## [0.1.3](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.2...v0.1.3) (2026-12-21)
+
+### Documentation
+
+* **skill:** a gate line cuts the criterion's text, and never the name ([8c981f7](https://github.com/jhoblitt/pitmaster-claude/commit/8c981f718d4c2bcc56b241e3135505626e18d5ff))
+* **skill:** say how fresh a board is, and what its counts cannot say ([0de2ca7](https://github.com/jhoblitt/pitmaster-claude/commit/0de2ca76cb71f15bcc9e5cef3196eef76a03e1ae))
+* **skill:** say that --attest repeats ([49daefc](https://github.com/jhoblitt/pitmaster-claude/commit/49daefceed9586790d8126c5984c0ea13bc44346))
+
+
+## What's Changed
+* docs(skill): freshness, what a gate line cuts, and a repeatable flag by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/8
+
 ## [0.1.2](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.1...v0.1.2) (2026-12-21)
 
 ### Documentation
