@@ -540,8 +540,9 @@ in progress, merged or accepted — because such an edge is broken the moment it
 exists, the task being already past the gate the edge would have held it at.
 
 **A task that is already `done` is refused before any of that matters**: a
-`start` or a `close` of one is `accepted`, with or without `--force`, and writes
-nothing. The acceptance stands until `retract` withdraws it.
+`start`, a `record` or a `close` of one is `accepted`, with or without
+`--force`, and writes nothing. The acceptance stands until `retract` withdraws
+it, on the answers it was judged on.
 
 Each refusal has a name — `<kind>` or `<kind>:<subject>` — and **it is named for
 the fact, never for the gate that saw it**. Two gates asking one question raise
@@ -579,7 +580,7 @@ up there.
 | `violated:<dep>` | asked again | `depend` only: this task has already begun and `<dep>` is unfinished, so the edge gates nothing and is broken on arrival. Finish `<dep>`, declare the edge on a task nobody has started, or force — and read "How far a waiver reaches" before forcing, because forcing this does not get the close through. An edge removed with `undepend` and declared again is its own decision, and takes its own force. |
 | `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `unadded` | **never waived** | the board holds no such task. `pitmaster add <id> '<title>'` first. No `--force` reaches this one: a start naming it is refused, exit 1, and the refusal says so — the way past is `add`, which is the one act that makes a task exist. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
-| `accepted` | **never waived** | the task is already `done`, so there is nothing to start and nothing to accept. If the acceptance stands, you are finished: do nothing. If it should not stand, `pitmaster retract <id> --reason '<why>'` withdraws it, and the task can then be worked and closed again. A `--force` is refused whole, exit 1, and records no override. |
+| `accepted` | **never waived** | the task is already `done`, so there is nothing to start, to record a result against or to accept. If the acceptance stands, you are finished: do nothing. If it should not stand, `pitmaster retract <id> --reason '<why>'` withdraws it, and the task can then be worked and closed again. A `--force` is refused whole, exit 1, and records no override. |
 
 Overriding one is `--force '<why>'` on the act the gate refused, and it is one
 command:
