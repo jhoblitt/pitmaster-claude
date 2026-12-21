@@ -155,8 +155,11 @@ pitmaster status --output yaml
   Output means the remote publishes a board this copy has not taken: run
   `pitmaster pull`. The advice to `init` printed with that refusal is wrong
   here — `init` starts a *second* log, and `push` then refuses to publish it
-  over the remote's. No output means nothing holds a board, which is the only
-  case `init` is for.
+  over the remote's. No output and exit 0 means nothing holds a board, which
+  is the only case `init` is for. **Exit 128 is not an answer**: git could not
+  ask. Where `git remote` lists no `origin` there is nowhere a board could have
+  been published, so treat it as no output; where it does list one, the remote
+  was not reached and may hold a board, so fix that before running `init`.
 - **exit 3 on a repository you were told has a board** — it may be on another
   branch. `--branch <name>`, or `PITMASTER_BRANCH`, names it, and `pull`
   follows it too.
@@ -460,6 +463,11 @@ pinned to the criteria it was judged against`) — `retract` first. Until that
 close, `--name` stays open, so a criterion a task turns out to need can still be
 added while the work is in progress.
 
+**Say so when you wrote the bar you will be judged by.** Where the request
+names no criteria for a task and you are the one doing it, criteria you write
+are your own standard: tell whoever asked what you set, and do not word one as
+your own look where the work plainly wants somebody else's.
+
 **Give your own work a criterion of its own.** Where a task's acceptance turns
 on somebody else's judgment and you expect to verify something yourself along
 the way, write both when you add it: theirs, and one naming the check you will
@@ -602,7 +610,9 @@ four are every act a gate stands in front of; `add`, `stop`, `retract`,
 - **Each refusal waived is its own event, and the act's own event sits behind
   them.** `history` reads `forced  <actor>  uncovered:reviewed  "<the reason>"`
   and then `closed  <actor>`; they land together under one compare-and-swap or
-  not at all.
+  not at all. That text line cuts a reason at 96 bytes and says `(truncated)`;
+  `history <id> --output yaml` prints it whole. Put what is still owed, and by
+  whom, first.
 - An override stops standing on its own once the gate no longer raises the
   refusal it names, and no verb revokes one: it drops off the brief's
   `overrides that still stand`. **The mark does not go with it.** `forced:
@@ -691,6 +701,10 @@ prohibition in its commonest form.
   being reachable is not by itself a reason to accept, and where nothing
   requires the acceptance, `in_progress` with the criterion openly unanswered
   is the truer record. A `!forced` is worth less the more freely it is spent.
+- **A task accepted by force opens everything that depends on it**, and no row
+  downstream says so: a dependent starts and closes clean on work nobody
+  approved. Where a dependent relies on the very thing that was waived, say so
+  in what you record there.
 - Record everything you *did* observe as its own result, by its own criterion,
   **before** the close that forces. A `--force` is as wide as the gate it meets,
   so answering the rest first is the only thing that makes it cover their
