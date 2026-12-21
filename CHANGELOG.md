@@ -1,3 +1,14 @@
+## [1.0.3](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.2...v1.0.3) (2026-12-21)
+
+### Documentation
+
+* **skill:** describe the init refusal and the accepted refusal ([1fa1a0f](https://github.com/jhoblitt/pitmaster-claude/commit/1fa1a0faebbbcc13cd68fe6c321aaac5f0b2f5b9))
+* **skill:** record on a task already done is refused as accepted ([154cd35](https://github.com/jhoblitt/pitmaster-claude/commit/154cd35001656a9bcd6495533bd88f5a850acedf))
+
+
+## What's Changed
+* docs(skill): describe the init refusal and the accepted refusal by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/12
+
 ## [1.0.2](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.1...v1.0.2) (2026-12-21)
 
 ### Documentation
