@@ -1,3 +1,26 @@
+## [1.0.0](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.3...v1.0.0) (2026-12-21)
+
+### ⚠ BREAKING CHANGES
+
+* **skill:** an override is --force <reason> on the act, not a force verb
+
+### Bug Fixes
+
+* **skill:** an override is --force <reason> on the act, not a force verb ([adb26af](https://github.com/jhoblitt/pitmaster-claude/commit/adb26afec2613becca25f20b783ce0dbdcc7a751))
+* **skill:** name a refusal for the fact, not for the gate that saw it ([93a12f6](https://github.com/jhoblitt/pitmaster-claude/commit/93a12f6166545769031647d90a336a89daab4c39))
+
+### Documentation
+
+* an override is a flag on the act, and the skill says how far one reaches ([17e0074](https://github.com/jhoblitt/pitmaster-claude/commit/17e0074629ca7298a8864db4885c4c2bc6bbb1d5))
+* say that the skill carries the freshness report ([426f58c](https://github.com/jhoblitt/pitmaster-claude/commit/426f58cb49e1804dd3efe89cee376788c2ca2696))
+* **skill:** rule 5 forbids the reflex, not the flag ([b4737f0](https://github.com/jhoblitt/pitmaster-claude/commit/b4737f0a107526970b70257acf265c1a8587798c))
+* **skill:** say how far a waiver reaches, and what declaring an edge refuses ([7a156bc](https://github.com/jhoblitt/pitmaster-claude/commit/7a156bc38cd0d6cb31fbadef10f44a70c6458e03))
+
+
+## What's Changed
+* The force verb is a --force flag, and a waiver's reach now depends on the fact by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/9
+* chore(deps): bump the github-actions group with 3 updates by @dependabot[bot] in https://github.com/jhoblitt/pitmaster-claude/pull/5
+
 ## [0.1.3](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.2...v0.1.3) (2026-12-21)
 
 ### Documentation
