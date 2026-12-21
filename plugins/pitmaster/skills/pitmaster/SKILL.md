@@ -163,7 +163,7 @@ both.
 These are the documents to parse — never the text renderings:
 
 ```sh
-pitmaster status --output yaml                   # every task, flat, in id order, then the totals
+pitmaster status --output yaml                   # every task, flat, in id order, the totals, and freshness
 pitmaster status --output yaml --tag unit=core   # narrowed to a tag; repeatable and ANDed, counts and all
 pitmaster show <id>                              # one task, with what the log derived
 pitmaster show <id> --spec                       # the settable subset only, in the shape `add -f` states
@@ -180,9 +180,10 @@ A `status --output yaml` task always carries `id`, `state` and `defined`. It
 carries `title`, `tags`, `claimant`, `blocked_on`, and `forced` with
 `forced_over` naming each refusal an override quoted, where each applies — an
 untagged task has no `tags` key at all. Every total is written even when it is
-zero, so an absent count never has to be told from a count of none.
-`--group-by` and `--group` shape the picture a person reads, and are refused
-alongside `--output yaml`.
+zero, so an absent count never has to be told from a count of none. Beside the
+tasks and the totals the document carries `freshness`, which "How fresh the
+board is", below, is about. `--group-by` and `--group` shape the picture a
+person reads, and are refused alongside `--output yaml`.
 
 `show <id>` on an id the board does not hold is not an error: `state: unadded`,
 `defined: false`, exit 0. `defined: false` means the log mentions that id — a
@@ -296,7 +297,11 @@ results:
   true is that you looked. There is no `--tree` to go with it — `record` has
   `--attest` and `-f` and nothing else — so a hand check against code is the
   same answer written in the file form, `tree` beside a `data.attest` saying
-  what you looked at and what you found.
+  what you looked at and what you found. The flag repeats: several in one call
+  answer several criteria, as one act and one event, and `close` names each of
+  them in its result line. Where more than one of them answers a criterion whose
+  definition names a command, `record` and `close` warn once on standard error,
+  with the count of them and a line for each.
 - Answering the same criterion twice is not an error: the later answer is what
   the gate reads, and the earlier one stays in the log. **Recording when it
   happens means later work can leave an earlier result naming a tree the code
@@ -497,6 +502,13 @@ lists every refusal both gates raise against that task *right now*, each with
 its name in parentheses. A gate line is not a fault to fix: a task you just
 started always refuses a second start.
 
+**A gate line cuts the criterion's text, and never the name.** Its message is
+bounded at 96 characters and ends in `…`, while the name in the parentheses
+after it is never bounded however long it runs — which is what makes copying the
+name out of this rendering sound. The criterion's text, and the command under
+it, print whole in the `criteria` block above, so a line that ends in `…` is a
+cut message and not a short criterion: read what the criterion asks up there.
+
 | Refusal | What to do about it |
 |---|---|
 | `start:incomplete`, `close:incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise this kind and **each takes its own `force`** — an override of the start one does not get you past the close one. |
@@ -614,6 +626,58 @@ lines is not somebody's judgment about which events to keep — and that judgmen
 is the one rule 2 keeps out of your hands. **Report the divergence and stop.**
 Taking either tip drops the other's events, so do not reset the branch, delete
 it, or move it with `git update-ref` to get a push through.
+
+### How fresh the board is
+
+Every board says how fresh it is, in both renderings and whatever `--tag`
+narrowed it to: `freshness` in the YAML, beside `tasks` and `totals`, and two
+lines above the rows in the text, `origin` and `sync`. `freshness.events` is how
+many events the read decoded — for a whole log, its length — while the totals
+follow the filter.
+
+**It costs no network, and it is not what origin holds.** It is read from
+`refs/remotes/origin/<branch>`, which git moves on a fetch and on a successful
+push, so every claim it makes is about what this copy **last heard**, which is
+what the text lines say. `in_step` means this copy holds what it last heard
+origin held, and says nothing about an origin somebody has pushed to since;
+`last_heard` is the commit that claim is against, and `pull` is what makes the
+answer current. `local` is the commit this document's own rows were folded from,
+which on a board several agents append to is not what the branch holds by the
+time you read it.
+
+`origin.state` is one of six values and nothing else:
+
+| `origin.state` | what it means for what you record here |
+|---|---|
+| `no_remote` | there is no `origin`: nothing to publish to, and this copy is the only thing that will ever hold what you record |
+| `unheard` | there is an `origin`, and this copy has never fetched from it or pushed to it on this branch, so whether it holds a board at all cannot be known from here. `last_heard` is empty |
+| `in_step` | this copy holds exactly what it last heard origin held |
+| `ahead` | this copy holds `unpublished` events origin did not: nobody else can see them, and only `push` sends them |
+| `behind` | origin held `untaken` events this copy does not: `pull` takes them |
+| `diverged` | both at once, which is two writers. `push` and `pull` both exit 3, and what to do about it is rule 2's business, not yours |
+
+**Branch on the state, never on the counts.** Two zeroes do not mean there is
+nothing to do. Where this copy and origin share no commit — two boards rather
+than two copies of one, which is what an `init` on a repository whose remote
+already publishes a board can leave behind — each side holds only its own
+genesis, a commit that appends no event, so the state reads `diverged` with
+`0 unpublished and 0 untaken`. The text line says the two share no commit
+instead of printing a drift of nothing; the YAML says it in `state` alone. Write
+on that fork and it reads `1 unpublished and 0 untaken`, which is exactly what a
+copy merely `ahead` reads, while `push` goes on exiting 3.
+
+**`untaken` can be larger than the events origin holds.** A genesis is not
+counted, but a commit pitmaster did not write is, and nothing here reads
+origin's side of the branch — a read walks the log branch and never the tracking
+ref. So a hand-made commit on origin's copy counts as an untaken event, the
+board exits 0, and the line says `pull` takes them. It does take them, and the
+*next* read prints rule 2's refusal and names that commit. That is not a
+surprise about `pull`, and the repair is still not yours to make.
+
+`sync` is a position and never an age: `sync.shipments` is how many shipments
+the log holds, `sync.last_at` where the last of them sits in it, and `sync.last`
+the task it was against. A `last_at` of zero means there is none, and never the
+first event. No event carries a clock, so nothing here says when.
 
 ## Merges and pull requests
 
