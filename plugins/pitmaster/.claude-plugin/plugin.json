@@ -1,7 +1,7 @@
 {
   "name": "pitmaster",
   "displayName": "Pitmaster",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Drive pitmaster: everything about a task — its id, title, tags, dependencies and acceptance criteria — lives in an append-only event log on a branch of the repository it belongs to, status is folded from that log rather than stored, the start and acceptance gates refuse what they cannot pass, and every override is recorded as its own act",
   "author": {
     "name": "Joshua Hoblitt",

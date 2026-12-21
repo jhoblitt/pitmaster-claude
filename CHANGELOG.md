@@ -1,3 +1,16 @@
+## [0.1.2](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.1...v0.1.2) (2026-12-21)
+
+### Documentation
+
+* **readme:** name the two things the skill now settles for an agent ([b5bd77e](https://github.com/jhoblitt/pitmaster-claude/commit/b5bd77ec6efa92338aa602cecc6ae8f670f40b1f))
+* **skill:** say that shipped is a state some tasks never enter ([c900497](https://github.com/jhoblitt/pitmaster-claude/commit/c900497a49924ca87cb281b71b332ea4141b74c5))
+* **skill:** say what kind of obligation each criterion is ([c9f3f96](https://github.com/jhoblitt/pitmaster-claude/commit/c9f3f96cdffdc258c28a1d7af392e13fc656f046))
+* **skill:** the warning a write gives is right, and say what to do about it ([d0f8411](https://github.com/jhoblitt/pitmaster-claude/commit/d0f84115898eb6163035e402fa00457cd48b95bf))
+
+
+## What's Changed
+* docs(skill): the obligation word, the --attest warning, and shipped by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/7
+
 ## [0.1.1](https://github.com/jhoblitt/pitmaster-claude/compare/v0.1.0...v0.1.1) (2026-12-18)
 
 ### Bug Fixes
