@@ -1,6 +1,6 @@
 ---
 name: pitmaster
-description: Use when task state is read or changed with pitmaster (github.com/jhoblitt/pitmaster) — the repository carries a `pitmaster-state` branch, or the request names pitmaster, a board, or a task id. Covers adding tasks with their dependencies, tags and acceptance criteria; starting, recording results for, accepting, releasing and retracting one; overriding a gate with `force`; reading `status`, `show`, `history` and `graph`; publishing with `push` and `pull`; and tying merges to tasks with `sync`, `reconcile` and `check`. Use it before answering what is in flight, ready, blocked, shipped or done — never derive that from plan files or merged pull requests — and before editing any file in the hope of changing a task's state, which changes nothing pitmaster reads.
+description: Use when task state is read or changed with pitmaster (github.com/jhoblitt/pitmaster) — the repository carries a `pitmaster-state` branch, or the request names pitmaster, a board, or a task id. Covers adding tasks with their dependencies, tags and acceptance criteria; starting, recording results for, accepting, releasing and retracting one; overriding a gate with `--force <reason>` on the act it refused; reading `status`, `show`, `history` and `graph`; publishing with `push` and `pull`; and tying merges to tasks with `sync`, `reconcile` and `check`. Use it before answering what is in flight, ready, blocked, shipped or done — never derive that from plan files or merged pull requests — and before editing any file in the hope of changing a task's state, which changes nothing pitmaster reads.
 ---
 
 # pitmaster
@@ -27,7 +27,8 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    commit that does not: one stray `git commit` — or a revert, or a cherry-pick
    — makes `add`, `show`, `graph` and `push` print the refusal, do nothing, and
    exit 3, while `status` prints the board it could read, then the refusal, then
-   exits 3. `force` does not cover it and no flag waives it.
+   exits 3. `--force` does not cover it and no flag waives it — the refusal says
+   so in those words, because a gate is the only thing an override reaches.
 
    The refusal names a repair — reset the branch, and the remote's copy of it,
    to the last commit whose trailer is whole — and **that repair is not yours
@@ -67,9 +68,9 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    whose text names another party's judgment — *a person has read the diff*,
    *the reviewer signed off*, *the owner approved the format* — is not yours to
    answer however much of the work you did, and no amount of your own checking
-   turns into their look. Close over it with `force`, never with `--attest`.
-   A look of your *own* is a different thing and is yours to attest: "Whose look
-   answers it", below, sorts the two and says what each records.
+   turns into their look. Close over it with `close --force '<why>'`, never with
+   `--attest`. A look of your *own* is a different thing and is yours to attest:
+   "Whose look answers it", below, sorts the two and says what each records.
 
 5. **Never reach for `--force`.** There is no such flag, on any verb, and no
    flag anywhere waives a refusal. An override is the separate `force` verb,
@@ -178,7 +179,7 @@ on either. `PITMASTER_OUTPUT` sets the default for all three at once.
 
 A `status --output yaml` task always carries `id`, `state` and `defined`. It
 carries `title`, `tags`, `claimant`, `blocked_on`, and `forced` with
-`forced_over` naming each refusal an override quoted, where each applies — an
+`forced_over` naming each refusal an override waived, where each applies — an
 untagged task has no `tags` key at all. Every total is written even when it is
 zero, so an absent count never has to be told from a count of none. Beside the
 tasks and the totals the document carries `freshness`, which "How fresh the
@@ -331,10 +332,12 @@ pitmaster close <id> --attest '<criterion>=<...>'
 ```
 
 `--reason` is optional on `add`, `depend`, `undepend`, `criteria`, `tag`,
-`untag`, `stop`, `retract` and `force`, and `start`, `record` and `close` do not
-take it at all — `pitmaster start <id> --reason ...` is exit 2, `unknown flag`.
-What an acceptance says is the results beside it, and prose about one belongs
-against the criterion it is about, which is what `--attest` is for.
+`untag`, `stop` and `retract`, and `start`, `record` and `close` do not take it
+at all — `pitmaster start <id> --reason ...` is exit 2, `unknown flag`. What an
+acceptance says is the results beside it, and prose about one belongs against
+the criterion it is about, which is what `--attest` is for. The exception is
+`--force`, which carries its own reason on all four of the verbs it is on,
+because what that records is not the act but the exception to it.
 **Read `pitmaster show <id>` and weigh each answer before closing.** Nothing
 else does: the gate checks that every criterion has an answer, not that any
 answer is good.
@@ -346,10 +349,11 @@ pitmaster stop <id> --reason '<why it is going back in the queue>'
 pitmaster retract <id> --reason '<why the judgment no longer stands>'
 ```
 
-`stop` frees the claim and nothing else — that, not a `force`, is the answer to
-a dead agent still holding one. `retract` withdraws an acceptance, putting the
-task back to `in_progress` under its original claimant, and does not cascade: a
-dependent that had already started is reported and left exactly as it is.
+`stop` frees the claim and nothing else — that, not a `--force`, is the answer
+to a dead agent still holding one, and `stop` takes no `--force` to say so.
+`retract` withdraws an acceptance, putting the task back to `in_progress` under
+its original claimant, and does not cascade: a dependent that had already
+started is reported and left exactly as it is.
 
 ### The warning a write gives, and why it is right
 
@@ -508,40 +512,66 @@ started always refuses a second start.
 
 **A gate line cuts the criterion's text, and never the name.** Its message is
 bounded at 96 characters and ends in `…`, while the name in the parentheses
-after it is never bounded however long it runs — which is what makes copying the
-name out of this rendering sound. The criterion's text, and the command under
-it, print whole in the `criteria` block above, so a line that ends in `…` is a
-cut message and not a short criterion: read what the criterion asks up there.
+after it is never bounded however long it runs — which is what makes a name read
+out of this rendering sound to quote in a report. The criterion's text, and the
+command under it, print whole in the `criteria` block above, so a line that ends
+in `…` is a cut message and not a short criterion: read what the criterion asks
+up there.
 
 | Refusal | What to do about it |
 |---|---|
 | `incomplete` | the task has no criteria, so nobody wrote down what finishing it means. Write them with `criteria`. Both gates raise it, under this one name, and **each takes its own `force`** — an override at the start does not get you past the close. |
-| `blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force — one refusal per dependency, so a force past one does not cover the next. |
+| `blocked:<dep>` | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force. There is one refusal per dependency, and a single `--force` waives every one of them that stands: where only one of several is the exception you mean, there is no way to say so. |
 | `claimed:<who>` | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
 | `unclaimed` | nobody is working on it, so there is nothing to record against or to accept. `record` and the acceptance gate raise it under this one name. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
 | `uncovered:<criterion>` | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
 | `undeclared:<dep>` | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `unadded` | the board holds no such task. `pitmaster add <id> '<title>'` first. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
 
-Overriding one is two commands:
+Overriding one is `--force '<why>'` on the act the gate refused, and it is one
+command:
 
 ```sh
-pitmaster force <id> --overrides blocked:T-7 --reason '<why>'
-pitmaster start <id>     # an ordinary start, which finds the refusal covered
+pitmaster close H-1 --force 'landed before the board existed'
 ```
 
-- The refusal named must be one the gate raises **now**. A `force` naming one it
-  is not raising is exit 1, and prints what the gate did raise — so read
-  `show --output text` and copy the name out of it.
-- One `force` covers one refusal and nothing else.
+**It is on `start`, `close`, `record` and `depend`, and on nothing else.** Those
+four are every act a gate stands in front of; `add`, `stop`, `retract`,
+`undepend`, `criteria`, `tag`, `untag`, `status`, `sync` and the rest answer
+`unknown flag: --force` and exit 2.
+
+- **The reason is the flag's value**, so an override always carries one, and
+  `--force ''` is exit 2 (`--force records why the gate was overridden, and no
+  reason was given`). The log is public once it is pushed, and the reason
+  carries your actor. Write one somebody else can read.
+- **It is spelled on the command line and read from nowhere else.** There is no
+  `PITMASTER_FORCE` — the variable is not consulted — and no config file key
+  sets it, which is the one setting where that is so. A waiver exported into a
+  shell would stand in front of every later gate with nothing on any command
+  line saying so.
+- **One `--force` waives everything the gate raised at that moment**, not one
+  refusal: a start held by two unfinished dependencies answers
+  `recorded 2 overrides on T-9 (blocked:T-7, blocked:T-8)`. So read
+  `show <id> --output text` first and know what it will cover, and **answer
+  everything you can answer before you run it** — a `close --force` on a task
+  whose other criteria are already recorded waives exactly the one that is
+  left.
+- **A `--force` on an act the gate refused nothing about is exit 2**, not a
+  silent success: `nothing was refused, so there is nothing to override: the
+  acceptance gate refuses nothing about T-9; run it again without --force`.
+  A flag that recorded nothing while the act succeeded would read as an
+  override the log holds, so a stale `--force` left on a command line is caught
+  rather than carried.
+- **Each refusal waived is its own event, and the act's own event sits behind
+  them.** `history` reads `forced  <actor>  uncovered:reviewed  "<the reason>"`
+  and then `closed  <actor>`; they land together under one compare-and-swap or
+  not at all.
 - An override stops standing on its own once the gate no longer raises the
   refusal it names, and no verb revokes one: it drops off the brief's
   `overrides that still stand`. **The mark does not go with it.** `forced:
   true`, `forced_over` and the board's `!forced` are never cleared, by any
   verb, because an exception that disappears on the next ordinary event is one
   nobody can audit. A task accepted over a refusal reads `!forced` for good.
-- The log is public once it is pushed, and a force carries your actor and your
-  reason. Write a reason somebody else can read.
 
 ### Whose look answers it: attest your own, force somebody else's
 
@@ -555,12 +585,13 @@ criterion here.
 
 What sends it here is a criterion whose text names somebody **else's**
 judgment, which whoever did the work cannot answer at all. Two mechanisms will
-each take such a task to `done`, and they write opposite records:
+each take such a task to `done` in one command, and they write opposite
+records:
 
 | What you run | What the board then says |
 |---|---|
 | `record`/`close --attest 'reviewed=<...>'` | `answered: true` in `show`, `[judgment, answered]` in the brief, and a task on the board carrying no mark at all. The criterion reads **satisfied**, whatever your text says. Nothing warns, either: the warning above fires only where a criterion names a command, and one naming somebody else's judgment names none. |
-| `force <id> --overrides uncovered:reviewed --reason '<who still has to look>'`, then `close <id>` | `answered: false` and `[judgment, unanswered]` still in the brief, with `forced: true`, `forced_over: [uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand`. |
+| `close <id> --force '<who still has to look>'` | `answered: false` and `[judgment, unanswered]` still in the brief, with `forced: true`, `forced_over: [uncovered:reviewed]`, `!forced` beside the task, and `overrides that still stand`. |
 
 **The second is the honest record, and it is the one to use.** It says on the
 board what the first says only in a log nobody opens, and its reason — which
@@ -575,27 +606,29 @@ prohibition in its commonest form.
   requires the acceptance, `in_progress` with the criterion openly unanswered
   is the truer record. A `!forced` is worth less the more freely it is spent.
 - Record everything you *did* observe as its own result, by its own criterion,
-  and force only the one you cannot answer. A force is one refusal wide. This
-  needs a criterion of your own to exist, which is why a task of this kind is
-  written with one from the start — see "Give your own work a criterion of its
-  own"; on a task that declares theirs and nothing else there is nowhere to put
-  what you checked.
+  **before** the close that forces. A `--force` is as wide as the gate it meets,
+  so answering the rest first is the only thing that makes it cover their
+  criterion and nothing else; the record then says exactly which one nobody
+  answered. This needs a criterion of your own to exist, which is why a task of
+  this kind is written with one from the start — see "Give your own work a
+  criterion of its own"; on a task that declares theirs and nothing else there
+  is nowhere to put what you checked.
 - When the person does look afterwards: `retract --reason '<...>'`, let them
   `record` their answer, and `close` again. The criterion then reads
   `answered: true` with their actor on it — and the task still reads `!forced`,
   which is the mark doing its job.
 
-This is the `force` rule 5 does not forbid. Force a refusal nobody here can
-answer; never force one you could answer by going and running something, or by
-looking yourself, and never `claimed:<who>`, whose answer is `stop`.
+This is the `--force` rule 5 calls the honest one. Force a refusal nobody here
+can answer; never force one you could answer by going and running something, or
+by looking yourself, and never `claimed:<who>`, whose answer is `stop`.
 
 ## Exit codes
 
 | Code | What it means, and what to do |
 |---|---|
 | `0` | it did what it was asked. |
-| `1` | a gate refused, `reconcile` found two records disagreeing, or `check` failed a pull request. Retrying changes nothing: do the work, or `force` the named refusal. |
-| `2` | the call was malformed, or the board will not take what it states — a duplicate id, a cycle, a result naming a criterion the task does not declare or a tree the repository does not hold, a missing `--actor`. **No override covers a `2`.** Fix the call. |
+| `1` | a gate refused, `reconcile` found two records disagreeing, or `check` failed a pull request. Retrying changes nothing: do the work, or run the same act again with `--force '<why>'`. |
+| `2` | the call was malformed, or the board will not take what it states — a duplicate id, a cycle, a result naming a criterion the task does not declare or a tree the repository does not hold, a missing `--actor`, a `--force` on an act nothing refused or with an empty reason. **No override covers a `2`.** Fix the call. |
 | `3` | pitmaster could not carry it out: no log on the branch, a commit on it pitmaster did not write, a remote that diverged, git or `gh` failed. Fix what the message names, then run it again — except that a log which is not whole and a divergence are the two you must not repair: report them and stop, per rule 2. |
 
 A caller that treats `1` and `3` alike will retry a refusal and give up on an
