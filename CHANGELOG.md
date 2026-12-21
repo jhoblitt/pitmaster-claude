@@ -1,3 +1,13 @@
+## [1.0.2](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.1...v1.0.2) (2026-12-21)
+
+### Documentation
+
+* **skill:** close the gaps a trial of the --force rule found ([f18eac1](https://github.com/jhoblitt/pitmaster-claude/commit/f18eac1af3c2ca98a6ae3c185e268caf8e135351))
+
+
+## What's Changed
+* docs(skill): close the gaps a trial of the --force rule found by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/11
+
 ## [1.0.1](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.0...v1.0.1) (2026-12-21)
 
 ### Documentation
