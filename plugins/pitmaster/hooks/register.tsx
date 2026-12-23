@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { BoardState, Snapshot, TaskLine } from '../types'
-import { DEFAULT_GROUP, DONE, STATES, cellRows, flood, percent, shown, toSnapshot } from './board.ts'
+import { DEFAULT_GROUP, DONE, STATES, cellRows, flood, percent, scaleFor, scaled, shown, toSnapshot } from './board.ts'
 import { readDocument } from './yaml.ts'
 
 const PANE = 'pitmaster-board'
@@ -217,15 +217,19 @@ export const register: Register = on => {
       return points.length > width ? `${points.slice(0, Math.max(0, width - 1)).join('')}…` : text
     }
 
-    const nameWidth = Math.min(10, Math.max(1, ...snapshot.groups.map(group => length(group.name))))
     const tallies = snapshot.groups.map(group => {
       const total = group.counts.reduce((sum, n) => sum + n, 0)
 
       return `${group.counts[DONE] ?? 0}/${total}`
     })
     const tallyWidth = Math.max(1, ...tallies.map(tally => tally.length))
+    // A narrow pane cuts the names short before it leaves a row too few cells
+    // to give each state one.
+    const nameRoom = Math.max(1, columns - tallyWidth - 2 - STATES.length)
+    const nameWidth = Math.min(10, nameRoom, Math.max(1, ...snapshot.groups.map(group => length(group.name))))
     const lead = nameWidth + 1 + tallyWidth + 1
-    const perRow = Math.max(8, columns - lead)
+    const perRow = Math.max(STATES.length, columns - lead)
+    const scale = scaleFor(snapshot.groups, perRow)
 
     // The freshness lines, and the count pitmaster's own board adds under them
     // where a task has been taken off it.
@@ -288,7 +292,7 @@ export const register: Register = on => {
         <Box flexDirection="column" mono>
           {snapshot.groups.length === 0 && <Text dimColor>The board holds no task.</Text>}
           {snapshot.groups.map((group, index) =>
-            cellRows(group.counts, perRow).map((row, line) => (
+            cellRows(scaled(group.counts, scale), perRow).map((row, line) => (
               <Box>
                 <Text bold={line === 0}>
                   {line === 0
@@ -312,6 +316,7 @@ export const register: Register = on => {
 
         <Box flexDirection="column">
           {legend !== '' && <Text dimColor>{legend}</Text>}
+          {scale > 1 && <Text dimColor>{`1 cell = ${scale} tasks`}</Text>}
           <Text dimColor>{`${checked} · grouped by ${snapshot.groupBy}`}</Text>
         </Box>
       </Box>

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { cellRows, flood, percent, shown, toSnapshot } from './board.ts'
+import { cellRows, flood, percent, scaleFor, scaled, shown, toSnapshot } from './board.ts'
 import { readDocument } from './yaml.ts'
 
 // What `pitmaster status --output yaml` writes for a small board: five tasks in
@@ -285,6 +285,56 @@ test('a task taken off the board is in no group and is counted apart', async () 
   expect(board.totals.removed).toBe(1)
 })
 
+test('every group is drawn at one scale, the smallest at which the widest fits its row', async () => {
+  const groups = [
+    { name: 'CL', counts: [6, 0, 0, 0, 0, 1, 0, 0] },
+    { name: 'T', counts: [11, 0, 2, 1, 0, 1, 0, 0] },
+    { name: 'V', counts: [48, 0, 2, 8, 5, 10, 0, 0] },
+  ]
+
+  expect(scaleFor(groups, 80)).toBe(1)
+  expect(scaleFor(groups, 73)).toBe(1)
+  expect(scaleFor(groups, 72)).toBe(2)
+  expect(scaleFor(groups, 47)).toBe(2)
+  expect(scaleFor(groups, 20)).toBe(4)
+  expect(scaleFor(groups, 8)).toBe(10)
+  expect(scaleFor([], 47)).toBe(1)
+})
+
+test('the scale is the first that fits, whatever the board', async () => {
+  // A fixed sequence, so a failure names the same board every time.
+  let seed = 7
+  const next = (below: number): number => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+
+    return seed % below
+  }
+  for (let board = 0; board < 300; board += 1) {
+    const groups = Array.from({ length: 1 + next(6) }, (_, i) => ({
+      name: `G${i}`,
+      counts: Array.from({ length: 8 }, () => (next(3) === 0 ? next(400) : next(4))),
+    }))
+    const width = 8 + next(60)
+    const length = (counts: number[]): number => counts.reduce((sum, n) => sum + n, 0)
+    const fits = (scale: number): boolean => groups.every(group => length(scaled(group.counts, scale)) <= width)
+    let first = 1
+    while (!fits(first)) {
+      first += 1
+    }
+
+    expect(scaleFor(groups, width), `board ${board} at ${width} cells`).toBe(first)
+  }
+})
+
+test('a scaled row keeps its length in step and loses no state', async () => {
+  expect(scaled([48, 0, 2, 8, 5, 10, 0, 0], 1)).toEqual([48, 0, 2, 8, 5, 10, 0, 0])
+  expect(scaled([48, 0, 2, 8, 5, 10, 0, 0], 2)).toEqual([24, 0, 1, 4, 3, 5, 0, 0])
+  expect(scaled([6, 0, 0, 0, 0, 1, 0, 0], 2)).toEqual([3, 0, 0, 0, 0, 1, 0, 0])
+  expect(scaled([0, 0, 0, 3, 0, 0, 0, 0], 2)).toEqual([0, 0, 0, 2, 0, 0, 0, 0])
+  // Five tasks at three to a cell is two cells, and five states each keep one.
+  expect(scaled([1, 0, 1, 1, 1, 1, 0, 0], 3)).toEqual([1, 0, 1, 1, 1, 1, 0, 0])
+})
+
 test('the cells wrap at the row and keep their order', async () => {
   expect(cellRows([3, 0, 2, 0, 0, 1, 0], 4)).toEqual([
     [
@@ -503,5 +553,49 @@ test('the pane counts the tasks taken off the board under the freshness lines', 
   expect((await ui.find({ type: 'Text', text: /^removed/ }))?.text).toBe('removed  1 task')
   expect((await ui.find({ type: 'Text', text: /^origin/ }))?.text).toMatch(/^origin {3}as this copy last heard/)
   expect(await ui.find({ type: 'Text', text: /untagged/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a group wider than its row is drawn to scale, and the pane says which', async ($, on) => {
+  mock.clock(on)
+  const wide = [
+    'tasks:',
+    ...Array.from({ length: 70 }, (_, i) => [
+      `  - id: A-${i}`,
+      `    title: task ${i}`,
+      `    state: ${i < 40 ? 'done' : 'draft'}`,
+      '    tags:',
+      '      unit: A',
+      '    defined: true',
+    ]).flat(),
+    'totals:',
+    '  tasks: 70',
+    '  unadded: 0',
+    '  draft: 30',
+    '  blocked: 0',
+    '  ready: 0',
+    '  in_progress: 0',
+    '  shipped: 0',
+    '  done: 40',
+    '  forced: 0',
+    '  removed: 0',
+    BOARD.slice(BOARD.indexOf('freshness:')),
+  ].join('\n')
+  on('command.register', () => ({ value: { command: 'pitmaster-board' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', () => ({ value: { ...RAN, stdout: wide } }))
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run(TYPED)
+
+  // 48 columns less the name and the tally leave 40 cells, and 70 tasks.
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect((await ui.find({ type: 'Text', text: /^A / }))?.text).toBe('A 40/70 ')
+  expect((await ui.find({ type: 'Text', text: /^■+$/ }))?.text).toBe('■'.repeat(20))
+  expect((await ui.find({ type: 'Text', text: /^·+$/ }))?.text).toBe('·'.repeat(15))
+  expect((await ui.find({ type: 'Text', text: /1 cell/ }))?.text).toBe('1 cell = 2 tasks')
   await ui.unmount()
 })

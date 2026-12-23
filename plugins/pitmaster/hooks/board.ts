@@ -231,12 +231,61 @@ export function toSnapshot(doc: Doc, groupBy: string): Snapshot {
   }
 }
 
+/**
+ * A group's cells where one cell stands for `scale` tasks. A state that has a
+ * task keeps a cell, and what gives way is the accepted run, which is the one
+ * a reader measures and does not count. The row is as long as the group's
+ * tasks make it at that scale, or longer by the cells its states keep where
+ * a small group has tasks in several.
+ */
+export function scaled(counts: readonly number[], scale: number): number[] {
+  if (scale <= 1) {
+    return [...counts]
+  }
+  const total = counts.reduce((sum, n) => sum + n, 0)
+  const cells = counts.map((n, state) => (state === DONE ? 0 : Math.ceil(n / scale)))
+  const open = cells.reduce((sum, n) => sum + n, 0)
+  if ((counts[DONE] ?? 0) > 0) {
+    cells[DONE] = Math.max(1, Math.ceil(total / scale) - open)
+  }
+
+  return cells
+}
+
+/**
+ * How many tasks one cell stands for: the smallest whole number at which the
+ * row of every group fits `perRow` cells, so that the groups are drawn at one
+ * scale and compare by length. It is 1 while they all fit, and it moves only
+ * when a group outgrows the row.
+ */
+export function scaleFor(groups: readonly GroupRow[], perRow: number): number {
+  const width = Math.max(STATES.length, Math.floor(perRow))
+  const length = (counts: readonly number[]): number => counts.reduce((sum, n) => sum + n, 0)
+  const fits = (scale: number): boolean => groups.every(group => length(scaled(group.counts, scale)) <= width)
+  const widest = Math.max(0, ...groups.map(group => length(group.counts)))
+  // No scale under `low` can fit, and at `widest` every state is one cell. A
+  // row never grows as its scale does, so the first scale that fits is found
+  // by halving, in steps a board's size barely moves.
+  let low = Math.max(1, Math.ceil(widest / width))
+  let high = Math.max(low, widest)
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2)
+    if (fits(middle)) {
+      high = middle
+    } else {
+      low = middle + 1
+    }
+  }
+
+  return low
+}
+
 /** A run of cells in one state: `state` indexes `STATES`. */
 export type Run = { state: number; cells: number }
 
 /**
- * A group's cells, one per task and in the order of `STATES`, broken into rows
- * of at most `perRow` and each row into its runs of one state.
+ * A group's cells in the order of `STATES`, broken into rows of at most
+ * `perRow` and each row into its runs of one state.
  */
 export function cellRows(counts: readonly number[], perRow: number): Run[][] {
   const width = Math.max(1, Math.floor(perRow))

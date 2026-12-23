@@ -64,7 +64,11 @@ of the session's repository in view:
 - under each group, a cell per task: `■` accepted, `◆` merged and unaccepted,
   `●` in progress, `○` ready, `×` blocked, `·` draft, `!` for a task the log
   holds with no definition, and `?` for one in a state the panel does not
-  know;
+  know. A group too wide for its row puts every group on one coarser scale,
+  a whole number of tasks to the cell that the legend states, so each group
+  stays on one line and the groups still compare by length. A state with a
+  task in it keeps a cell, which can leave a small group with tasks in
+  several states a few cells longer than its size;
 - the tasks in progress with who holds each, the ones merged and unaccepted,
   the ones ready, and the ones blocked with what each waits on.
 
