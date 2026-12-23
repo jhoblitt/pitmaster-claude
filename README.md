@@ -20,7 +20,8 @@ from [jhoblitt/pitmaster](https://github.com/jhoblitt/pitmaster) and put it on
 
 ## What it does
 
-One skill, `pitmaster`. It fires when task state is read or changed in a
+One skill, `pitmaster`, and a side panel that keeps the board in view. The
+skill fires when task state is read or changed in a
 repository pitmaster tracks — adding tasks with their dependencies, tags and
 acceptance criteria, starting one, recording what a run said, accepting it,
 overriding a gate with `--force <reason>`, reading the board or the dependency
@@ -50,6 +51,42 @@ reaches, and the exit-code contract. For the corners past that it points at
 pitmaster's own [README](https://github.com/jhoblitt/pitmaster#readme) is the
 guide for a person, and `docs/design.md` there is the canonical description of
 the tool.
+
+## The board panel
+
+`/pitmaster-board` opens a panel beside the conversation that keeps the board
+of the session's repository in view:
+
+- how many tasks are accepted, as a count and a bar, and how many stand in
+  each other state;
+- where this copy stands against origin and what `sync` last recorded, as
+  `status` reports them;
+- under each group, a cell per task: `■` accepted, `◆` merged and unaccepted,
+  `●` in progress, `○` ready, `×` blocked, `·` draft, `!` for a task the log
+  holds with no definition, and `?` for one in a state the panel does not
+  know;
+- the tasks in progress with who holds each, the ones merged and unaccepted,
+  the ones ready, and the ones blocked with what each waits on.
+
+Groups are the values of the `unit` tag, as on `status`; `/pitmaster-board
+<tag>` groups by another tag, and the panel keeps to that tag for the rest of
+the session or until it is given another.
+
+While the panel is drawn the plugin runs `pitmaster status --output yaml` in
+the session's directory: when the panel opens or the plugin reloads under it,
+every 30 seconds, and after a Bash command that names `pitmaster`. So it
+follows a board this session changes, and one another session changes under
+it. It runs no other verb and writes nothing, and a session that never opens
+the panel runs no command at all.
+
+A character in a title that a terminal would act on, such as a control
+character or one that reorders the line, is drawn as the escape that names it.
+
+## Development
+
+The panel is the hooks module under `plugins/pitmaster/hooks/`.
+`claude plugin validate plugins/pitmaster` type-checks it and reports what it
+hooks and calls, and `claude plugin test plugins/pitmaster` runs its tests.
 
 ## License
 

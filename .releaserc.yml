@@ -4,9 +4,9 @@ branches:
 plugins:
   - - "@semantic-release/commit-analyzer"
     - preset: conventionalcommits
-      # The plugin's behavior lives in markdown, so docs/refactor/perf
-      # changes ship real content and must cut a release; only
-      # chore/ci/test/build/style merges release nothing.
+      # The plugin's behavior lives in markdown and a hooks module, so
+      # docs/refactor/perf changes ship real content and must cut a release;
+      # only chore/ci/test/build/style merges release nothing.
       releaseRules:
         - type: docs
           release: patch
