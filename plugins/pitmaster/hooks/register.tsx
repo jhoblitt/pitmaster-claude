@@ -13,7 +13,7 @@ const PANE = 'pitmaster-board'
 const POLL_MS = 30_000
 
 // `shape` is the tag Snapshot's own comment (../types) says when to change.
-const board = atom({ plugin: 'pitmaster', key: 'board' } as const, { kind: 'unread' }, { shape: 'board-1' })
+const board = atom({ plugin: 'pitmaster', key: 'board' } as const, { kind: 'unread' }, { shape: 'board-2' })
 const groupBy = atom({ plugin: 'pitmaster', key: 'groupBy' } as const, DEFAULT_GROUP)
 
 type State = (typeof STATES)[number]
@@ -227,6 +227,10 @@ export const register: Register = on => {
     const lead = nameWidth + 1 + tallyWidth + 1
     const perRow = Math.max(8, columns - lead)
 
+    // The freshness lines, and the count pitmaster's own board adds under them
+    // where a task has been taken off it.
+    const label = (word: string): string => word.padEnd(totals.removed > 0 ? 9 : 8)
+
     // The legend names the marks this board uses, not every mark there is.
     const legend = STATES.filter((_, slot) => snapshot.groups.some(group => (group.counts[slot] ?? 0) > 0))
       .map(state => `${LOOK[state].mark} ${LOOK[state].word}`)
@@ -274,8 +278,11 @@ export const register: Register = on => {
             <Text color="inactive">{'░'.repeat(open)}</Text>
           </Box>
           {counted.length > 0 && <Text>{counted.join(' · ')}</Text>}
-          <Text dimColor>{`origin  ${snapshot.origin}`}</Text>
-          <Text dimColor>{`sync    ${snapshot.sync}`}</Text>
+          <Text dimColor>{`${label('origin')}${snapshot.origin}`}</Text>
+          <Text dimColor>{`${label('sync')}${snapshot.sync}`}</Text>
+          {totals.removed > 0 && (
+            <Text dimColor>{`${label('removed')}${totals.removed} ${totals.removed === 1 ? 'task' : 'tasks'}`}</Text>
+          )}
         </Box>
 
         <Box flexDirection="column" mono>

@@ -17,6 +17,12 @@ export const STATES = ['done', 'shipped', 'in_progress', 'ready', 'blocked', 'dr
 export const DONE = 0
 const OTHER = STATES.length - 1
 
+// The state of a task taken off the board. It is work nobody is going to do,
+// so pitmaster counts it apart from the rest and puts it in no group
+// (`Counts.add` and `View.Removed`, internal/task/status.go there), and so
+// does this.
+const REMOVED = 'removed'
+
 /** The tag pitmaster groups its own board by when no other is named. */
 export const DEFAULT_GROUP = 'unit'
 
@@ -170,6 +176,9 @@ export function toSnapshot(doc: Doc, groupBy: string): Snapshot {
   for (const entry of asList(root.get('tasks'), 'the board’s tasks')) {
     const task = asMap(entry, 'a task')
     const state = text(task, 'state')
+    if (state === REMOVED) {
+      continue
+    }
     const tags = task.get('tags')
     const group = (tags instanceof Map ? text(tags, groupBy) : '') || GROUPLESS
     const counts = groups.get(group) ?? STATES.map(() => 0)
@@ -206,6 +215,7 @@ export function toSnapshot(doc: Doc, groupBy: string): Snapshot {
     blocked: count(totals, 'blocked'),
     draft: count(totals, 'draft'),
     unadded: count(totals, 'unadded'),
+    removed: count(totals, REMOVED),
   }
 
   return {

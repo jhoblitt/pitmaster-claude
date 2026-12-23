@@ -188,6 +188,7 @@ test('the snapshot groups the tasks and keeps what a list needs', async () => {
     blocked: 1,
     draft: 0,
     unadded: 0,
+    removed: 0,
   })
   expect(board.groups).toEqual([
     { name: '(untagged)', counts: [0, 0, 0, 1, 0, 0, 0, 0] },
@@ -271,6 +272,19 @@ test('a tag key too long for one line groups the board like any other', async ()
   expect(toSnapshot(readDocument(long), 'unit').groups.map(group => group.name)).toEqual(['(untagged)', 'A', 'B'])
 })
 
+test('a task taken off the board is in no group and is counted apart', async () => {
+  const dropped = BOARD.replace('title: no tag on this one\n    state: ready', 'title: no tag on this one\n    state: removed')
+    .replace('  tasks: 5', '  tasks: 4')
+    .replace('  ready: 1', '  ready: 0')
+    .replace('  forced: 1\n', '  forced: 1\n  removed: 1\n')
+  const board = toSnapshot(readDocument(dropped), 'unit')
+
+  expect(board.groups.map(group => group.name)).toEqual(['A', 'B'])
+  expect(board.ready).toEqual([])
+  expect(board.totals.tasks).toBe(4)
+  expect(board.totals.removed).toBe(1)
+})
+
 test('the cells wrap at the row and keep their order', async () => {
   expect(cellRows([3, 0, 2, 0, 0, 1, 0], 4)).toEqual([
     [
@@ -286,7 +300,7 @@ test('the cells wrap at the row and keep their order', async () => {
 })
 
 test('the percentage rounds as pitmaster’s headline does', async () => {
-  const totals = { tasks: 285, done: 209, shipped: 0, inProgress: 10, ready: 6, blocked: 6, draft: 54, unadded: 0 }
+  const totals = { tasks: 285, done: 209, shipped: 0, inProgress: 10, ready: 6, blocked: 6, draft: 54, unadded: 0, removed: 0 }
 
   expect(percent(totals)).toBe(73)
   expect(percent({ ...totals, tasks: 3, done: 2 })).toBe(67)
@@ -295,7 +309,7 @@ test('the percentage rounds as pitmaster’s headline does', async () => {
 })
 
 test('the flood bar never rounds a share to nothing or to everything', async () => {
-  const totals = { tasks: 285, done: 209, shipped: 0, inProgress: 10, ready: 6, blocked: 6, draft: 54, unadded: 0 }
+  const totals = { tasks: 285, done: 209, shipped: 0, inProgress: 10, ready: 6, blocked: 6, draft: 54, unadded: 0, removed: 0 }
 
   expect(flood(totals, 40)).toEqual([29, 0, 11])
   expect(flood({ ...totals, done: 1, shipped: 1 }, 40)).toEqual([1, 1, 38])
@@ -467,4 +481,27 @@ test('a look that began before a pane was reopened leaves the new timer running'
 
   await clock.advance(30_010)
   expect(reads, 'the reopened pane is still read on its timer').toBe(3)
+})
+
+test('the pane counts the tasks taken off the board under the freshness lines', async ($, on) => {
+  mock.clock(on)
+  const dropped = BOARD.replace('title: no tag on this one\n    state: ready', 'title: no tag on this one\n    state: removed')
+    .replace('  tasks: 5', '  tasks: 4')
+    .replace('  ready: 1', '  ready: 0')
+    .replace('  forced: 1\n', '  forced: 1\n  removed: 1\n')
+  on('command.register', () => ({ value: { command: 'pitmaster-board' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', () => ({ value: { ...RAN, stdout: dropped } }))
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run(TYPED)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect((await ui.find({ type: 'Text', text: /accepted$/ }))?.text).toBe('1 of 4 accepted')
+  expect((await ui.find({ type: 'Text', text: /^removed/ }))?.text).toBe('removed  1 task')
+  expect((await ui.find({ type: 'Text', text: /^origin/ }))?.text).toMatch(/^origin {3}as this copy last heard/)
+  expect(await ui.find({ type: 'Text', text: /untagged/ })).toBeUndefined()
+  await ui.unmount()
 })

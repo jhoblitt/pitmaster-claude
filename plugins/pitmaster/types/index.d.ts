@@ -27,6 +27,8 @@ export type Totals = {
   blocked: number
   draft: number
   unadded: number
+  /** Tasks taken off the board, which `tasks` does not count. */
+  removed: number
 }
 
 /**

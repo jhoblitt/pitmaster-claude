@@ -70,7 +70,8 @@ of the session's repository in view:
 
 Groups are the values of the `unit` tag, as on `status`; `/pitmaster-board
 <tag>` groups by another tag, and the panel keeps to that tag for the rest of
-the session or until it is given another.
+the session or until it is given another. A task removed from the board is in
+no group, as on `status`, and the panel counts those on a line of their own.
 
 While the panel is drawn the plugin runs `pitmaster status --output yaml` in
 the session's directory: when the panel opens or the plugin reloads under it,
