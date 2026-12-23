@@ -64,13 +64,18 @@ of the session's repository in view:
 - under each group, a cell per task: `■` accepted, `◆` merged and unaccepted,
   `●` in progress, `○` ready, `×` blocked, `·` draft, `!` for a task the log
   holds with no definition, and `?` for one in a state the panel does not
-  know;
+  know. A group too wide for its row puts every group on one coarser scale,
+  a whole number of tasks to the cell that the legend states, so each group
+  stays on one line and the groups still compare by length. A state with a
+  task in it keeps a cell, which can leave a small group with tasks in
+  several states a few cells longer than its size;
 - the tasks in progress with who holds each, the ones merged and unaccepted,
   the ones ready, and the ones blocked with what each waits on.
 
 Groups are the values of the `unit` tag, as on `status`; `/pitmaster-board
 <tag>` groups by another tag, and the panel keeps to that tag for the rest of
-the session or until it is given another.
+the session or until it is given another. A task removed from the board is in
+no group, as on `status`, and the panel counts those on a line of their own.
 
 While the panel is drawn the plugin runs `pitmaster status --output yaml` in
 the session's directory: when the panel opens or the plugin reloads under it,
