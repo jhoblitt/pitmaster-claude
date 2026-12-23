@@ -1,0 +1,4 @@
+{
+  "description": "Draws the pitmaster board in the side panel that the /pitmaster-board command opens. To read the board for that panel it runs `pitmaster status --output yaml` in the session's directory. It runs no other command, and it changes, approves and refuses no call.",
+  "modules": ["./register.tsx"]
+}
