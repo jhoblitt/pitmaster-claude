@@ -1,3 +1,17 @@
+## [1.2.0](https://github.com/jhoblitt/pitmaster-claude/compare/v1.1.0...v1.2.0) (2026-12-23)
+
+### Features
+
+* **board:** draw every group at one scale when one outgrows its row ([ae8e45e](https://github.com/jhoblitt/pitmaster-claude/commit/ae8e45e07131fd5fb0e4a05e9f2ab0bd95ee91b2))
+
+### Bug Fixes
+
+* **board:** leave a removed task out of the groups and count it apart ([0b0b840](https://github.com/jhoblitt/pitmaster-claude/commit/0b0b840e363e60927b932bd4634d24135ead2d64))
+
+
+## What's Changed
+* feat(board): scale the group rows to fit, and count removed tasks apart by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/14
+
 ## [1.1.0](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.3...v1.1.0) (2026-12-23)
 
 ### Features
