@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.3...v1.1.0) (2026-12-23)
+
+### Features
+
+* **board:** add a side panel that keeps the board in view ([01729b4](https://github.com/jhoblitt/pitmaster-claude/commit/01729b42c8ed1b69c0643978a77aa72dc2eecd6d))
+
+
+## What's Changed
+* feat(board): add a side panel that keeps the board in view by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/13
+
 ## [1.0.3](https://github.com/jhoblitt/pitmaster-claude/compare/v1.0.2...v1.0.3) (2026-12-21)
 
 ### Documentation
