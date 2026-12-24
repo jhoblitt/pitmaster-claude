@@ -1,3 +1,13 @@
+## [1.2.1](https://github.com/jhoblitt/pitmaster-claude/compare/v1.2.0...v1.2.1) (2026-12-24)
+
+### Documentation
+
+* **skill:** describe remove and restore ([0f93736](https://github.com/jhoblitt/pitmaster-claude/commit/0f93736f169002e14b9eea8b6606a549b91738fb))
+
+
+## What's Changed
+* docs(skill): describe remove and restore by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/15
+
 ## [1.2.0](https://github.com/jhoblitt/pitmaster-claude/compare/v1.1.0...v1.2.0) (2026-12-23)
 
 ### Features
