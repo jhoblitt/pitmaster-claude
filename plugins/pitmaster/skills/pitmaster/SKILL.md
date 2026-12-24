@@ -1,6 +1,6 @@
 ---
 name: pitmaster
-description: Use when task state is read or changed with pitmaster (github.com/jhoblitt/pitmaster) — the repository carries a `pitmaster-state` branch, or the request names pitmaster, a board, or a task id. Covers adding tasks with their dependencies, tags and acceptance criteria; starting, recording results for, accepting, releasing and retracting one; overriding a gate with `--force <reason>` on the act it refused; reading `status`, `show`, `history` and `graph`; publishing with `push` and `pull`; and tying merges to tasks with `sync`, `reconcile` and `check`. Use it before answering what is in flight, ready, blocked, shipped or done — never derive that from plan files or merged pull requests — and before editing any file in the hope of changing a task's state, which changes nothing pitmaster reads.
+description: Use when task state is read or changed with pitmaster (github.com/jhoblitt/pitmaster) — the repository carries a `pitmaster-state` branch, or the request names pitmaster, a board, or a task id. Covers adding tasks with their dependencies, tags and acceptance criteria; starting, recording results for, accepting, releasing and retracting one; removing one nobody will do, and restoring it; overriding a gate with `--force <reason>` on the act it refused; reading `status`, `show`, `history` and `graph`; publishing with `push` and `pull`; and tying merges to tasks with `sync`, `reconcile` and `check`. Use it before answering what is in flight, ready, blocked, shipped or done — never derive that from plan files or merged pull requests — and before editing any file in the hope of changing a task's state, which changes nothing pitmaster reads.
 ---
 
 # pitmaster
@@ -241,7 +241,8 @@ For deciding what to do next, and for a person:
 
 ```sh
 pitmaster show <id> --output text   # the brief: criteria, dependencies, and every refusal standing right now
-pitmaster status                    # the board, grouped by the `unit` tag; --group-by <key> groups by another
+pitmaster status                    # the summary, a bar for each `unit` tag; --group-by <key> groups by another
+pitmaster status --detail           # the summary, then a row for every task
 pitmaster graph                     # Mermaid; --language dot for Graphviz
 ```
 
@@ -251,7 +252,9 @@ board: setting `PITMASTER_OUTPUT` leaves it writing Mermaid.
 The states are `draft` (added, with nothing yet saying what finishing it means),
 `blocked`, `ready`, `in_progress`, `shipped` (the work merged and nobody has
 accepted it — only `sync` records this, so a task whose work never merged goes
-from `in_progress` to `done` without entering it), `done`, and `unadded`.
+from `in_progress` to `done` without entering it), `done`, `unadded`, and
+`removed`. A removed task is still in the YAML, and is counted in
+`totals.removed` and in no other total.
 
 ## Working a task
 
@@ -387,6 +390,21 @@ to a dead agent still holding one, and `stop` takes no `--force` to say so.
 its original claimant, and does not cascade: a dependent that had already
 started is reported and left exactly as it is.
 
+Taking a task nobody will do off the board, and putting it back:
+
+```sh
+pitmaster remove <id> --reason '<why nobody will do it>'
+pitmaster restore <id> --reason '<why somebody will after all>'
+```
+
+`--reason` is required on both. A removal erases nothing: `show` and `history`
+still read the task, and its id is never free again. `remove` is refused, exit 1,
+for a task that is in progress (`stop` it first), accepted, already removed, or
+depended on by a task still on the board, and for one whose work ever merged. **A
+task nobody will do is removed, never closed**: closing it counts it as finished.
+Removing one is a decision about what the project will do, so where nobody asked
+you for it, ask first.
+
 ### The warning a write gives, and why it is right
 
 Where `--attest` answers a criterion whose definition names a command, `record`
@@ -482,9 +500,9 @@ writing the task that way, and it is far cheaper to see before the task is added
 than after: a criterion added once the evidence is in hand is an obligation
 written backwards, and a reader can tell.
 
-No verb changes a title, renames an id or takes a task off the board: `add` is
-the only verb that sets a title, and a mistyped id stays on it. Get both right
-the first time, and read an `add -f` file back before feeding it. That is the
+No verb changes a title or renames an id: `add` is the only verb that sets a
+title, and a mistyped id can be removed but not used again. Get both right the
+first time, and read an `add -f` file back before feeding it. That is the
 one input worth writing to a file for: a heredoc cannot be read back, and `add`
 is where a typo is permanent, while a results file says things that are freely
 answered again — so `add -f <file>` and `record -f -` is the pairing, not a
@@ -581,6 +599,7 @@ up there.
 | `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `unadded` | **never waived** | the board holds no such task. `pitmaster add <id> '<title>'` first. No `--force` reaches this one: a start naming it is refused, exit 1, and the refusal says so — the way past is `add`, which is the one act that makes a task exist. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
 | `accepted` | **never waived** | the task is already `done`, so there is nothing to start, to record a result against or to accept. If the acceptance stands, you are finished: do nothing. If it should not stand, `pitmaster retract <id> --reason '<why>'` withdraws it, and the task can then be worked and closed again. A `--force` is refused whole, exit 1, and records no override. |
+| `removed` | **never waived** | the task was taken off the board, so there is nothing to start, to record a result against or to accept. `history <id>` says who removed it and why. If somebody will do it after all, `pitmaster restore <id> --reason '<why>'` puts it back. |
 
 Overriding one is `--force '<why>'` on the act the gate refused, and it is one
 command:
@@ -644,8 +663,8 @@ sentence twice. Everything else is about this task, and **the expectation
 between one act and the next is that you fixed it** — which is the whole job of
 the gate that asks again. So `incomplete`, `unclaimed`, `claimed:<who>`,
 `uncovered:<criterion>` and `violated:<dep>` are each asked at every act that
-raises them, and every one of those acts carries its own `--force`. `unadded`
-and `accepted` are in neither list: no `--force` waives them at all, so there is
+raises them, and every one of those acts carries its own `--force`. `unadded`,
+`accepted` and `removed` are in neither list: no `--force` waives them at all, so there is
 no reach to ask about.
 Waiving "I may begin before anybody wrote down what finishing this means" is not
 waiving "accept this with nothing defining acceptance"; waiving "record a result
