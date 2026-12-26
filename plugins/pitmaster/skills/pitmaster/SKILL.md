@@ -26,9 +26,10 @@ from that log. Nothing stores it, and nothing outside the log is consulted.
    `Pitmaster-Event` trailer, and it refuses to operate on a log holding a
    commit that does not: one stray `git commit` — or a revert, or a cherry-pick
    — makes `add`, `show`, `graph` and `push` print the refusal, do nothing, and
-   exit 3, while `status` prints the board it could read, then the refusal, then
-   exits 3. `--force` does not cover it and no flag waives it — the refusal says
-   so in those words, because a gate is the only thing an override reaches.
+   exit 3, while `status` and `history` print what they could read, then the
+   refusal, then exit 3. `--force` does not cover it and no flag waives it — the
+   refusal says so in those words, because a gate is the only thing an override
+   reaches.
 
    The refusal names a repair — reset the branch, and the remote's copy of it,
    to the last commit whose trailer is whole — and **that repair is not yours
@@ -124,10 +125,11 @@ most agent harnesses — the export is dead on arrival**: pass `--actor` on ever
 call, or re-export it in the same command, rather than exporting once and
 assuming. The flag wins over the variable where both are set.
 
-Every verb that writes an event requires it and is otherwise exit 2 (`--actor
-is required`), checked before anything else — there is no fallback to git's
+Every verb that writes an event requires it and is otherwise exit 2 (`--actor is
+required`), checked before anything else — there is no fallback to git's
 `user.name`, because inferring an actor would record a judgment as somebody who
-typed nothing. `init`, `push`, `pull` and the reading verbs need none.
+typed nothing. `sync` is the exception: it records merges under an actor of its
+own, `pitmaster sync`. `init`, `push`, `pull` and the reading verbs need none.
 
 The string is stored, printed and quoted back **verbatim**: it is the `actor` on
 every event the call writes, it becomes part of the refusal name
@@ -191,6 +193,12 @@ repository, so they run from a subdirectory as well as from the root. Ids
 compare case-insensitively: `show t-9` finds `T-9`, and a board may not hold
 both.
 
+Last, find out who else writes this board. Agents in one repository, its
+worktrees included, share one branch and need nothing more. **Where another
+clone writes it too, on another machine or on this one, every write of yours
+stands between a `pull` and a `push`**: "Where several clones write", below, is
+read before the first of them. Where you cannot tell, act as if one does.
+
 ## Reading the board
 
 These are the documents to parse — never the text renderings:
@@ -200,7 +208,7 @@ pitmaster status --output yaml                   # every task, flat, in id order
 pitmaster status --output yaml --tag unit=core   # narrowed to a tag; repeatable and ANDed, counts and all
 pitmaster show <id>                              # one task, with what the log derived
 pitmaster show <id> --spec                       # the settable subset only, in the shape `add -f` states
-pitmaster history <id> --output yaml             # every event, with every result's `data` whole
+pitmaster history <id> --output yaml             # every event, with every result's `data` whole; with no id, the whole board's
 ```
 
 `--output` takes `yaml` or `text` and nothing else — there is no JSON anywhere,
@@ -210,13 +218,17 @@ called "json"`). The default differs by verb: `show` is `yaml`, `status` and
 on either. `PITMASTER_OUTPUT` sets the default for all three at once.
 
 A `status --output yaml` task always carries `id`, `state` and `defined`. It
-carries `title`, `tags`, `claimant`, `blocked_on`, and `forced` with
-`forced_over` naming each refusal an override waived, where each applies — an
-untagged task has no `tags` key at all. Every total is written even when it is
-zero, so an absent count never has to be told from a count of none. Beside the
-tasks and the totals the document carries `freshness`, which "How fresh the
-board is", below, is about. `--group-by` and `--group` shape the picture a
-person reads, and are refused alongside `--output yaml`.
+carries `title`, `tags`, `claimant`, and `forced` with `forced_over` naming each
+refusal an override waived, where each applies — an untagged task has no `tags`
+key at all. `blocked_on` names the dependencies that are not done, on a task in
+state `blocked` and on no other: neither on a draft nor on a task in progress
+that was started over one. `show <id>` gives the state of each dependency
+whatever the task's own. Every total is written even when it is zero, so an
+absent count never has to be told from a count of none. Beside the tasks and the
+totals the document carries `freshness`, which "How fresh the board is", below,
+is about. `--group-by` and `--group` shape the picture a person reads: leave
+them out alongside `--output yaml`, which refuses both, exit 2, but for a
+`--group-by unit`, the default.
 
 `show <id>` on an id the board does not hold is not an error: `state: unadded`,
 `defined: false`, exit 0. `defined: false` means the log mentions that id — a
@@ -249,12 +261,12 @@ pitmaster graph                     # Mermaid; --language dot for Graphviz
 `graph` has no `--output`, because a graph language is not a rendering of the
 board: setting `PITMASTER_OUTPUT` leaves it writing Mermaid.
 
-The states are `draft` (added, with nothing yet saying what finishing it means),
-`blocked`, `ready`, `in_progress`, `shipped` (the work merged and nobody has
-accepted it — only `sync` records this, so a task whose work never merged goes
-from `in_progress` to `done` without entering it), `done`, `unadded`, and
-`removed`. A removed task is still in the YAML, and is counted in
-`totals.removed` and in no other total.
+The states are `draft` (added, with nothing yet saying what finishing it means,
+whatever else holds it), `blocked`, `ready`, `in_progress`, `shipped` (the work
+merged and nobody has accepted it — only `sync` records this, so a task whose
+work never merged goes from `in_progress` to `done` without entering it),
+`done`, `unadded`, and `removed`. A removed task is still in the YAML, and is
+counted in `totals.removed` and in no other total.
 
 ## Working a task
 
@@ -326,18 +338,20 @@ results:
   the working tree is nothing but dirt to reason about on the next `git status`.
   The tree rule above turns on tracked state and the sources a run read, and a
   verb's own input is neither. Keep these files outside the tree, ignore them,
-  or feed them on stdin.
+  or feed them on stdin. The file is one YAML document, a key is stated once in
+  each mapping of it, and one criterion is answered once: a second document, a
+  repeated key and a repeated criterion are each exit 2, with nothing recorded.
 - `--attest` splits on the first `=` and takes the rest as the text. It is the
   short form for a criterion a command does not settle, and it records **your
   own** observation and nothing else: the actor on it is you, and what makes it
-  true is that you looked. There is no `--tree` to go with it — `record` has
-  `--attest` and `-f` and nothing else — so a hand check against code is the
-  same answer written in the file form, `tree` beside a `data.attest` saying
-  what you looked at and what you found. The flag repeats: several in one call
-  answer several criteria, as one act and one event, and `close` names each of
-  them in its result line. Where more than one of them answers a criterion whose
-  definition names a command, `record` and `close` warn once on standard error,
-  with the count of them and a line for each.
+  true is that you looked. There is no `--tree` to go with it — `record` takes
+  its answers from `--attest` and `-f` and nowhere else — so a hand check
+  against code is the same answer written in the file form, `tree` beside a
+  `data.attest` saying what you looked at and what you found. The flag repeats:
+  several in one call answer several criteria, as one act and one event, and
+  `close` names each of them in its result line. Where more than one of them
+  answers a criterion whose definition names a command, `record` and `close`
+  warn once on standard error, with the count of them and a line for each.
 - Answering the same criterion twice is not an error: the later answer is what
   the gate reads, and the earlier one stays in the log. **Recording when it
   happens means later work can leave an earlier result naming a tree the code
@@ -366,16 +380,16 @@ pitmaster close <id> -f results.yaml   # record the rest and accept in one act
 pitmaster close <id> --attest '<criterion>=<...>'
 ```
 
-`--reason` is optional on `add`, `depend`, `undepend`, `criteria`, `tag`,
-`untag`, `stop` and `retract`, and `start`, `record` and `close` do not take it
-at all — `pitmaster start <id> --reason ...` is exit 2, `unknown flag`. What an
-acceptance says is the results beside it, and prose about one belongs against
-the criterion it is about, which is what `--attest` is for. The exception is
-`--force`, which carries its own reason on all four of the verbs it is on,
-because what that records is not the act but the exception to it.
-**Read `pitmaster show <id>` and weigh each answer before closing.** Nothing
-else does: the gate checks that every criterion has an answer, not that any
-answer is good.
+`--reason` is required on `stop`, `retract`, `remove` and `restore`, and
+optional on `add`, `depend`, `undepend`, `criteria`, `tag` and `untag`. `start`,
+`record` and `close` do not take it at all — `pitmaster start <id> --reason ...`
+is exit 2, `unknown flag`. What an acceptance says is the results beside it, and
+prose about one belongs against the criterion it is about, which is what
+`--attest` is for. The exception is `--force`, which carries its own reason on
+all four of the verbs it is on, because what that records is not the act but the
+exception to it. **Read `pitmaster show <id>` and weigh each answer before
+closing.** Nothing else does: the gate checks that every criterion has an
+answer, not that any answer is good.
 
 Giving a task up, and taking one back:
 
@@ -388,7 +402,19 @@ pitmaster retract <id> --reason '<why the judgment no longer stands>'
 to a dead agent still holding one, and `stop` takes no `--force` to say so.
 `retract` withdraws an acceptance, putting the task back to `in_progress` under
 its original claimant, and does not cascade: a dependent that had already
-started is reported and left exactly as it is.
+started is reported and left exactly as it is, though its own close is refused
+as `blocked:<id>` until this one is accepted again.
+
+**The answers a withdrawn acceptance was given on still count, and nothing but
+you stops a second `close` over them.** After a `retract` every criterion still
+reads `answered: true`, so a `close` straight away succeeds, on the very answers
+that were just withdrawn. Read the reason, put right what it names, look again
+at what the criteria ask, and `record` what you saw against the tree as it is
+now, with what it `supersedes`. Only then `close`. Whoever takes the task up
+after a `stop` has the same to do, and little on the board tells them: `status`
+reads `ready` where the work never merged. The brief that `start` prints says
+who withdrew the acceptance and why, and so does `show`, in
+`acceptance_withdrawn`.
 
 Taking a task nobody will do off the board, and putting it back:
 
@@ -398,12 +424,14 @@ pitmaster restore <id> --reason '<why somebody will after all>'
 ```
 
 `--reason` is required on both. A removal erases nothing: `show` and `history`
-still read the task, and its id is never free again. `remove` is refused, exit 1,
-for a task that is in progress (`stop` it first), accepted, already removed, or
-depended on by a task still on the board, and for one whose work ever merged. **A
-task nobody will do is removed, never closed**: closing it counts it as finished.
-Removing one is a decision about what the project will do, so where nobody asked
-you for it, ask first.
+still read the task, and its id is never free again. `remove` is refused, exit
+1, for a task that is in progress (`stop` it first), accepted, already removed,
+or depended on by a task still on the board, and for one whose work ever merged.
+`restore` is refused, exit 1, for a task that was not removed, and for one that
+depends on a task still removed: restore that one first, or drop the edge with
+`undepend`. **A task nobody will do is removed, never closed**: closing it
+counts it as finished. Removing one is a decision about what the project will
+do, so where nobody asked you for it, ask first.
 
 ### The warning a write gives, and why it is right
 
@@ -594,7 +622,7 @@ up there.
 | `blocked:<dep>` | carries | `<dep>` is not `done`. `pitmaster show <dep> --output text` says what holds it. Do that task, wait, or force. There is one refusal per dependency, and a single `--force` waives every one of them that stands: where only one of several is the exception you mean, there is no way to say so. |
 | `claimed:<who>` | asked again | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
 | `unclaimed` | asked again | nobody is working on it, so there is nothing to record against or to accept. `record` and the acceptance gate raise it under this one name. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
-| `uncovered:<criterion>` | asked again | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is the one below. |
+| `uncovered:<criterion>` | asked again | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is "Whose look answers it", below. |
 | `violated:<dep>` | asked again | `depend` only: this task has already begun and `<dep>` is unfinished, so the edge gates nothing and is broken on arrival. Finish `<dep>`, declare the edge on a task nobody has started, or force — and read "How far a waiver reaches" before forcing, because forcing this does not get the close through. An edge removed with `undepend` and declared again is its own decision, and takes its own force. |
 | `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
 | `unadded` | **never waived** | the board holds no such task. `pitmaster add <id> '<title>'` first. No `--force` reaches this one: a start naming it is refused, exit 1, and the refusal says so — the way past is `add`, which is the one act that makes a task exist. `record` and `close` on an unadded id never reach a gate at all: they are exit 2, so the acceptance gate's own `unadded` is one only `show` ever reports. |
@@ -619,9 +647,9 @@ four are every act a gate stands in front of; `add`, `stop`, `retract`,
   carries your actor. Write one somebody else can read.
 - **It is spelled on the command line and read from nowhere else.** There is no
   `PITMASTER_FORCE` — the variable is not consulted — and no config file key
-  sets it, which is the one setting where that is so. A waiver exported into a
-  shell would stand in front of every later gate with nothing on any command
-  line saying so.
+  sets it, so none can be left lying in either. A waiver exported into a shell
+  would stand in front of every later gate with nothing on any command line
+  saying so.
 - **One `--force` waives everything the gate raised at that moment**, not one
   refusal: a start held by two unfinished dependencies answers
   `recorded 2 overrides on T-9 (blocked:T-7, blocked:T-8)`. So read
@@ -755,7 +783,7 @@ by looking yourself, and never `claimed:<who>`, whose answer is `stop`.
 | Code | What it means, and what to do |
 |---|---|
 | `0` | it did what it was asked. |
-| `1` | a gate refused, `reconcile` found two records disagreeing, `check` failed a pull request, or `init` ran in a clone that already sees a published board. Retrying changes nothing: do the work, or, where a gate refused and the refusal is one a `--force` waives, run the same act again with `--force '<why>'`. |
+| `1` | a gate refused, a `stop`, `retract`, `remove` or `restore` was asked of a task it does not apply to, `reconcile` found a merge naming a task the board does not hold, or no task at all, `check` failed a pull request, or `init` ran in a clone that already sees a published board. Retrying changes nothing: do the work, or, where a gate refused and the refusal is one a `--force` waives, run the same act again with `--force '<why>'`. The one exception is `the log moved after the decision was made`: somebody else's act landed while yours was being decided and yours wrote nothing, but for the merges a `sync` had already printed, so read the board again, and run it again if it still holds. |
 | `2` | the call was malformed, or the board will not take what it states — a duplicate id, a cycle, a result naming a criterion the task does not declare or a tree the repository does not hold, a missing `--actor`, a `--force` on an act nothing refused or with an empty reason. **No override covers a `2`.** Fix the call. |
 | `3` | pitmaster could not carry it out: no log on the branch, a commit on it pitmaster did not write, a remote that diverged, git or `gh` failed. Fix what the message names, then run it again — except that a log which is not whole and a divergence are the two you must not repair: report them and stop, per rule 2. |
 
@@ -771,10 +799,14 @@ pitmaster pull    # take what origin published, fast-forward only
 
 Push when you have finished recording, unless you were told not to publish: a
 board only this copy holds is a board nobody else can read, and every unpushed
-act is one more that a divergence would strand. A `push` this copy is not
-entitled to make exits 3 on git's own error and changes nothing — **the board
-is fine**, every verb still reads it, and the only thing wrong is that it is
-unpublished. Say so and carry on; there is nothing there to repair.
+act is one more that a divergence would strand. Where other clones write the
+board too, that is too late, and the next part says when. A `push` this copy is
+not entitled to make exits 3 on git's own error and changes nothing — **the
+board is fine**, every verb still reads it, and the only thing wrong is that it
+is unpublished. Where this is the only copy that writes, say so and carry on;
+there is nothing there to repair. Where other clones write the board too, do not
+carry on: the next event any of them publishes makes yours a divergence. Stop
+writing on this copy and report that it cannot publish.
 
 Both speak to `origin`, and no flag names another, so a repository with no
 `origin` — or whose remote is called something else — has nowhere to publish:
@@ -784,13 +816,90 @@ job and nobody else's, pitmaster creating none, and it needs nothing on it
 beforehand, the branch included: the first `push` creates `pitmaster-state` on
 a remote holding no branches at all.
 
-If this copy and the remote have each appended events, they are **divergent**
-rather than one being behind: `push` and `pull` both exit 3 and move nothing.
+### Where several clones write
+
+**One copy that writes is the sound setup: one clone, or one repository and its
+worktrees.** Two clones that write without pause collide, however carefully each
+is used, and the copy that loses can then neither publish nor take anything
+until a person has acted. Several clones that write are for a board written to
+seldom. Choose the one copy where the choice is yours; where it is not and the
+board is busy, say so to whoever set it up.
+
+Agents in one repository and in its worktrees (`git worktree add`) share one
+branch. Each reads what another wrote as soon as it is written, and of two
+writes at once one lands while the other is exit 1, `the log moved after the
+decision was made`, its event not written and to be decided again. None of what
+follows is for them, unless another clone writes the board too: push when you
+have finished.
+
+A clone has a branch of its own. The moment it writes while origin holds an
+event it has not taken, the two have **diverged**, and no verb puts that right.
+It takes no carelessness: start a task and push, let another clone push its own
+start, and your next `record` diverges, though you pulled before you started. So
+**every single write stands between a `pull` and a `push`, on one line** —
+`add`, `start`, `record`, `close`, `stop`, `sync` and every other verb that
+writes:
+
+```sh
+# one write
+pitmaster pull && pitmaster start <id> --actor '<who you are>' && pitmaster push
+
+# several writes, or a sync: the push runs however they end
+pitmaster pull && { pitmaster record <id> -f results.yaml --actor '<who you are>' && pitmaster close <id> --actor '<who you are>'; rc=$?; pitmaster push && (exit $rc); }
+pitmaster pull && { pitmaster sync --forge owner/repo --since 2026-12-01T00:00:00Z; rc=$?; pitmaster push && (exit $rc); }
+```
+
+- Do the work, and write the results file, before the line and never inside it.
+  The write is then judged on the board just pulled: a task another clone took
+  meanwhile is refused as `claimed:<who>`, and where the one write of a line was
+  refused there is nothing to push.
+- **Once anything was written the push runs, whatever became of the writes after
+  it.** A `record` and its `close` may share a line, but not with `&&` all the
+  way: a refused `close` would skip the push and leave the `record` on this copy
+  alone, where another clone's next push makes it a divergence. A `sync` is
+  several writes by itself, one for each merge, and can stop between two of
+  them. The longer form pushes however the writes ended, and returns what they
+  returned, or the push's 3 where the push failed. Where a write was refused the
+  message says which and why: what landed before it is published, and the
+  refused one gets a line of its own once you have done what it asks.
+- A `pull` that fails stops the line before anything is written: never write
+  past it. The one that may fail is the first of all, while origin holds no
+  board yet: whoever made the board pushes it before anybody else starts.
+- A `push` that fails because origin could not be reached leaves your event on
+  this copy alone: push again, and write nothing before that has worked. Until
+  then `pull` exits 3 too, with `there is nothing to take: pitmaster push
+  publishes what this copy holds`, which is no divergence. One that origin
+  refuses because this copy may not write there fails the same way every time:
+  stop writing here, and report it with the events this copy alone holds, which
+  the `git log` below lists.
+- While this copy holds no event of its own that is unpublished it cannot
+  diverge, however far origin has moved: `pull` takes what is new. A `push` then
+  has nothing to send, and exits 0 with a `local` and a `remote` that differ.
+- A moment is left between your `pull` and your `push`. Where another clone's
+  push lands in it, yours is refused and the copies have diverged by that one
+  write. Only a board with one copy that writes has no such moment.
+
+A divergence is exit 3 with nothing moved, from `push` and from `pull`:
+
+```
+pitmaster: the log diverged from the remote: origin is at ec017e5…, which does not contain the local tip 9841899…, so this copy cannot fast-forward it
+pitmaster: the log diverged: origin is at ec017e5… and this copy is at 9841899…, and neither contains the other: both hold events the other does not, and taking either would drop the other's
+```
+
+and `status` reads `diverged: 1 unpublished and 1 untaken`. Nothing is lost yet,
+each side holding its own events. **Write nothing more on this copy, report it,
+and stop**: every further act is one more that somebody has to make again. Say
+which acts only this copy holds, one to a line of
+
+```sh
+git log --oneline origin/pitmaster-state..pitmaster-state     # 9841899 pitmaster: started A
+```
+
 Nothing merges two logs and no verb does, because no reading of two divergent
 lines is not somebody's judgment about which events to keep — and that judgment
-is the one rule 2 keeps out of your hands. **Report the divergence and stop.**
-Taking either tip drops the other's events, so do not reset the branch, delete
-it, or move it with `git update-ref` to get a push through.
+is the one rule 2 keeps out of your hands. Taking either tip drops the other's
+events, so do not reset the branch, delete it, or move it with `git update-ref`
+to get a push through.
 
 ### How fresh the board is
 
@@ -817,19 +926,22 @@ time you read it.
 | `no_remote` | there is no `origin`: nothing to publish to, and this copy is the only thing that will ever hold what you record |
 | `unheard` | there is an `origin`, and this copy has never fetched from it or pushed to it on this branch, so whether it holds a board at all cannot be known from here. `last_heard` is empty |
 | `in_step` | this copy holds exactly what it last heard origin held |
-| `ahead` | this copy holds `unpublished` events origin did not: nobody else can see them, and only `push` sends them |
+| `ahead` | this copy holds `unpublished` events origin did not: nobody else can see them, and only `push` sends them. `pull` exits 3 meanwhile, there being nothing to take |
 | `behind` | origin held `untaken` events this copy does not: `pull` takes them |
-| `diverged` | both at once, which is two writers. `push` and `pull` both exit 3, and what to do about it is rule 2's business, not yours |
+| `diverged` | both at once, which is two writers. `push` and `pull` both exit 3, and "Where several clones write", above, says what to do |
 
-**Branch on the state, never on the counts.** Two zeroes do not mean there is
-nothing to do. Where this copy and origin share no commit — two boards rather
-than two copies of one, which is what an `init` leaves behind when the remote
-published a board this copy had not yet heard of — each side holds only its own
-genesis, a commit that appends no event, so the state reads `diverged` with
-`0 unpublished and 0 untaken`. The text line says the two share no commit
-instead of printing a drift of nothing; the YAML says it in `state` alone. Write
-on that fork and it reads `1 unpublished and 0 untaken`, which is exactly what a
-copy merely `ahead` reads, while `push` goes on exiting 3.
+**Branch on the state, never on the counts.** An `init` in a copy that had not
+yet heard of the board origin publishes makes a second board, which shares no
+commit with the first. The state is `diverged`, as for two copies of one board
+that have each been written to, and the counts are the events of each side. Two
+zeroes do not mean there is nothing to do: they are what the counts read where
+neither board holds an event, which is also the only case in which the text line
+says that the two share no commit. With events on origin's board it reads `0
+unpublished and 2 untaken`, like any other divergence; with events on this one
+alone it reads `1 unpublished and 0 untaken`, exactly what a copy merely `ahead`
+reads, while `push` goes on exiting 3. `git merge-base pitmaster-state
+origin/pitmaster-state` tells the two kinds apart, printing nothing and exiting
+1 for a second board: say which it is when you report it.
 
 **`untaken` can be larger than the events origin holds.** A genesis is not
 counted, but a commit pitmaster did not write is, and nothing here reads
@@ -861,11 +973,23 @@ pitmaster reconcile --forge owner/repo --since 2026-12-01T00:00:00Z
 ```
 
 `check` judges one pull request's trailer against the board and needs no
-network. `sync` and `reconcile` ask GitHub through `gh`, authenticated as `gh`
-is, and both require `--forge` and `--since`. `sync` is the only writer of
-`shipped` and records under its own actor. `reconcile` writes nothing and exits
-1 where it found a disagreement, which is a question for a person rather than
-something to go and fix.
+network. It fails one that names a task nobody has started, so `start` the task
+before its pull request is opened, and one that names an id the board does not
+hold. It fails one too that names a task in progress while something it depends
+on is not done, even where the start was forced past that: `A is being worked on
+and waits on D, which is not done`. Have the dependency accepted first, or
+`undepend` where the edge is wrong, and run it again. A task whose work merged
+or was accepted passes. No `--force` covers a check. `sync` and `reconcile` ask
+GitHub through `gh`, authenticated as `gh` is, and both require `--forge` and
+`--since`. `sync` is the only writer of `shipped` and records under its own
+actor. `reconcile` writes nothing and exits 1 where a merged pull request names
+a task the board does not hold, or where the board has no task at all; the first
+is a question for a person rather than something to go and fix. At exit 0 it
+warns of merged work waiting to be accepted (`unaccepted`), of two tasks that
+conflict and are in progress together with no override to cover it (`overlap`),
+of an override that still stands (`forced`), and of a task begun, merged or
+accepted on an acceptance that was since withdrawn (`dependent`). A warning is
+for the person who runs the project: pass it on.
 
 ## What this skill is not for
 
