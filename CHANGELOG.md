@@ -1,3 +1,18 @@
+## [1.3.0](https://github.com/jhoblitt/pitmaster-claude/compare/v1.2.1...v1.3.0) (2026-12-26)
+
+### Features
+
+* **panel:** say why a conflict blocks a task, and what merged work holds up ([1be4ce3](https://github.com/jhoblitt/pitmaster-claude/commit/1be4ce305b4bedac950639e39181bca07fc21128))
+* **skill:** start what `pitmaster next` lists, and declare conflicts ([c837889](https://github.com/jhoblitt/pitmaster-claude/commit/c837889c5056134390bee3057177b1cec076be8f))
+
+### Bug Fixes
+
+* **skill:** correct and complete what the skill says of pitmaster ([b3d4964](https://github.com/jhoblitt/pitmaster-claude/commit/b3d4964910d981b7a94c74e0c579ea29e35e6cb5))
+
+
+## What's Changed
+* feat: start what pitmaster next lists, and show what holds work up by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/17
+
 ## [1.2.1](https://github.com/jhoblitt/pitmaster-claude/compare/v1.2.0...v1.2.1) (2026-12-24)
 
 ### Documentation
