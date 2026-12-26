@@ -7,8 +7,11 @@ export type TaskLine = {
   title: string
   /** Who claimed it; empty when nobody has. */
   who: string
-  /** The ids it waits on, joined; empty unless it is blocked. */
-  waits: string
+  /**
+   * What holds it where it is blocked; where it has merged, what waits for its
+   * acceptance and what stands before one. Empty where there is nothing to say.
+   */
+  note: string
 }
 
 /**

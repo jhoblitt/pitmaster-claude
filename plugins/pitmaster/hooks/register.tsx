@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { BoardState, Snapshot, TaskLine } from '../types'
 import { DEFAULT_GROUP, DONE, STATES, cellRows, flood, percent, scaleFor, scaled, shown, toSnapshot } from './board.ts'
 import { readDocument } from './yaml.ts'
+import type { Doc } from './yaml.ts'
 
 const PANE = 'pitmaster-board'
 
@@ -13,7 +14,7 @@ const PANE = 'pitmaster-board'
 const POLL_MS = 30_000
 
 // `shape` is the tag Snapshot's own comment (../types) says when to change.
-const board = atom({ plugin: 'pitmaster', key: 'board' } as const, { kind: 'unread' }, { shape: 'board-2' })
+const board = atom({ plugin: 'pitmaster', key: 'board' } as const, { kind: 'unread' }, { shape: 'board-3' })
 const groupBy = atom({ plugin: 'pitmaster', key: 'groupBy' } as const, DEFAULT_GROUP)
 
 type State = (typeof STATES)[number]
@@ -35,6 +36,15 @@ const lastLine = (text: string): string => shown(text.trim().split('\n').at(-1) 
 
 const said = (err: unknown): string => shown(err instanceof Error ? err.message : String(err), 300)
 
+// What `next` writes, which alone says whether anything waits for merged work.
+// It is an addition to the board: a pitmaster from before the verb refuses it,
+// and the board is drawn without.
+async function startable($: EngineInterface): Promise<Doc | undefined> {
+  const ran = await $.process.run(['pitmaster', 'next', '--output', 'yaml'], { timeoutMs: 20_000 }).catch(() => undefined)
+
+  return ran === undefined || ran.exitCode !== 0 || ran.isStdoutTruncated ? undefined : readDocument(ran.stdout)
+}
+
 async function load($: EngineInterface): Promise<void> {
   const tag = await read($, groupBy)
   const at = await $.clock.now()
@@ -47,7 +57,12 @@ async function load($: EngineInterface): Promise<void> {
       next = { kind: 'failed', at, why: 'the board is larger than this pane reads' }
     } else {
       try {
-        next = { kind: 'board', at, board: toSnapshot(readDocument(ran.stdout), tag) }
+        const status = readDocument(ran.stdout)
+        let snapshot = toSnapshot(status, tag)
+        if (snapshot.totals.shipped > 0) {
+          snapshot = toSnapshot(status, tag, await startable($))
+        }
+        next = { kind: 'board', at, board: snapshot }
       } catch (err) {
         next = { kind: 'failed', at, why: `this pane could not read what pitmaster wrote: ${said(err)}` }
       }
@@ -250,7 +265,8 @@ export const register: Register = on => {
             const head = `${look.mark} ${line.id}`
             const side = aside(line)
             const beside = columns - length(head) - 2 - (side === '' ? 0 : length(side) + 2)
-            // A narrow pane gives the title the line, and what stood beside it the next.
+            // A narrow pane gives the title the line, and what stood beside it the
+            // ones under it, whole: why a task is held is not to be cut.
             const isStacked = side !== '' && beside < 24
             const room = Math.max(8, isStacked ? columns - length(head) - 2 : beside)
 
@@ -261,7 +277,11 @@ export const register: Register = on => {
                   {side !== '' && !isStacked && <Text dimColor>{`  ${side}`}</Text>}
                   <Text wrap="truncate-end">{`  ${fit(line.title, room)}`}</Text>
                 </Box>
-                {isStacked && <Text dimColor wrap="truncate-end">{`    ${fit(side, columns - 4)}`}</Text>}
+                {isStacked && (
+                  <Box paddingLeft={4}>
+                    <Text dimColor>{side}</Text>
+                  </Box>
+                )}
               </Box>
             )
           })}
@@ -309,10 +329,12 @@ export const register: Register = on => {
           )}
         </Box>
 
-        {section('Merged and unaccepted', LOOK.shipped, totals.shipped, snapshot.shipped, line => line.who)}
+        {section('Merged and unaccepted', LOOK.shipped, totals.shipped, snapshot.shipped, line =>
+          [line.who, line.note].filter(said => said !== '').join(' · '),
+        )}
         {section('In progress', LOOK.in_progress, totals.inProgress, snapshot.inProgress, line => line.who)}
         {section('Ready', LOOK.ready, totals.ready, snapshot.ready, () => '')}
-        {section('Blocked', LOOK.blocked, totals.blocked, snapshot.blocked, line => (line.waits === '' ? '' : `waits on ${line.waits}`))}
+        {section('Blocked', LOOK.blocked, totals.blocked, snapshot.blocked, line => line.note)}
 
         <Box flexDirection="column">
           {legend !== '' && <Text dimColor>{legend}</Text>}

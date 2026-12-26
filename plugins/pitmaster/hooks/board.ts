@@ -1,6 +1,7 @@
-// Reduces the document `pitmaster status --output yaml` writes to what the pane
-// draws, and lays that out in cells. Nothing here touches the engine, so all of
-// it runs under a test as it runs in a session.
+// Reduces the documents `pitmaster status --output yaml` and `pitmaster next
+// --output yaml` write to what the pane draws, and lays that out in cells.
+// Nothing here touches the engine, so all of it runs under a test as it runs in
+// a session.
 
 import type { GroupRow, Snapshot, TaskLine, Totals } from '../types'
 import type { Doc } from './yaml.ts'
@@ -122,6 +123,17 @@ const count = (map: Map<string, Doc>, key: string): number => {
   return /^\d{1,12}$/.test(value) ? Number(value) : 0
 }
 
+const flag = (map: Map<string, Doc>, key: string): boolean => text(map, key) === 'true'
+
+/** The ids a list names behind the word for them, or nothing where it is empty. */
+const named = (word: string, doc: Doc | undefined, what: string): string => {
+  const ids = asList(doc, what).filter(id => typeof id === 'string')
+
+  return ids.length === 0 ? '' : `${word} ${shown(ids.join(', '), 80)}`
+}
+
+const noted = (...notes: string[]): string => notes.filter(note => note !== '').join(' · ')
+
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
 // The two lines below are the ones pitmaster's own board writes, word for
@@ -160,19 +172,58 @@ function syncLine(sync: Map<string, Doc>, events: number): string {
     : `${plural(shipments, 'shipment', 'shipments')}, the last at event ${count(sync, 'last_at')} of ${events}`
 }
 
+// What holds a blocked task, in the words of pitmaster's own rows. A conflict
+// alone blocks a task too, and `blocked_on` is then no key at all.
+const holds = (task: Map<string, Doc>): string =>
+  noted(
+    named('waits on', task.get('blocked_on'), 'what a task waits on'),
+    named('conflicts with', task.get('blocked_by_conflict'), 'what a task conflicts with'),
+  )
+
 /**
- * The board as the pane draws it, grouped by the tag `groupBy`.
+ * What `next` says of each merged task that something waits for, by id and in
+ * its order: who waits, and what stands before an acceptance.
+ */
+function awaited(next: Doc | undefined): Map<string, string> {
+  const notes = new Map<string, string>()
+  if (next === undefined) {
+    return notes
+  }
+  for (const entry of asList(asMap(next, 'the list of what to start').get('unaccepted'), 'the merged work to accept')) {
+    const task = asMap(entry, 'a merged task')
+    const withdrawn = task.get('acceptance_withdrawn')
+    notes.set(
+      text(task, 'id'),
+      noted(
+        named('waited for by', task.get('waited_for_by'), 'what waits for a merged task'),
+        flag(task, 'no_criteria') ? 'no criteria' : '',
+        withdrawn instanceof Map
+          ? `acceptance withdrawn by ${shown(text(withdrawn, 'actor'), 40)}: ${shown(text(withdrawn, 'reason'), 80)}`
+          : '',
+      ),
+    )
+  }
+
+  return notes
+}
+
+/**
+ * The board as the pane draws it, grouped by the tag `groupBy`: the document
+ * `status` writes, and the one `next` writes where there is one. Merged work
+ * that `next` names leads its list, so that no cap drops it.
  *
  * It throws on a document that is not a board, so a rendering pitmaster
  * changed under this mod is reported and never half drawn.
  */
-export function toSnapshot(doc: Doc, groupBy: string): Snapshot {
+export function toSnapshot(doc: Doc, groupBy: string, next?: Doc): Snapshot {
   const root = asMap(doc, 'the board')
   const totals = asMap(root.get('totals'), 'the board’s totals')
   const freshness = asMap(root.get('freshness'), 'the board’s freshness')
 
   const groups = new Map<string, number[]>()
   const lists: Record<string, TaskLine[]> = { in_progress: [], shipped: [], ready: [], blocked: [] }
+  const notes = awaited(next)
+  const leading = new Map<string, TaskLine>()
   for (const entry of asList(root.get('tasks'), 'the board’s tasks')) {
     const task = asMap(entry, 'a task')
     const state = text(task, 'state')
@@ -187,14 +238,20 @@ export function toSnapshot(doc: Doc, groupBy: string): Snapshot {
     groups.set(group, counts)
 
     const list = Object.hasOwn(lists, state) ? lists[state]! : undefined
-    if (list !== undefined && list.length < LIST_CAP) {
-      const waits = asList(task.get('blocked_on'), 'what a task waits on')
-      list.push({
-        id: shown(text(task, 'id'), 40),
+    const id = text(task, 'id')
+    const note = state === 'shipped' ? notes.get(id) : undefined
+    if (list !== undefined && (list.length < LIST_CAP || note !== undefined)) {
+      const line = {
+        id: shown(id, 40),
         title: shown(text(task, 'title')),
         who: shown(text(task, 'claimant'), 40),
-        waits: shown(waits.filter(id => typeof id === 'string').join(', '), 80),
-      })
+        note: note ?? holds(task),
+      }
+      if (note === undefined) {
+        list.push(line)
+      } else {
+        leading.set(id, line)
+      }
     }
   }
 
@@ -225,7 +282,7 @@ export function toSnapshot(doc: Doc, groupBy: string): Snapshot {
     sync: syncLine(asMap(freshness.get('sync'), 'the board’s sync'), count(freshness, 'events')),
     groups: rows,
     inProgress: lists.in_progress!,
-    shipped: lists.shipped!,
+    shipped: [...[...notes.keys()].flatMap(id => leading.get(id) ?? []), ...lists.shipped!].slice(0, LIST_CAP),
     ready: lists.ready!,
     blocked: lists.blocked!,
   }
