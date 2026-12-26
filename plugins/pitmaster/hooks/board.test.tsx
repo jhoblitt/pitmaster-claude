@@ -67,6 +67,27 @@ freshness:
     last: ''
 `
 
+// What `pitmaster next --output yaml` writes of the same board, as far as the
+// pane reads it.
+const NEXT = `tasks:
+  - id: Z-1
+    title: no tag on this one
+    priority: 0
+    effective_priority: 0
+unaccepted:
+  - id: B-2
+    title: |-
+      two
+      lines
+    tags:
+      unit: B
+    priority: 0
+    effective_priority: 90
+    inherited_from: B-1
+    waited_for_by:
+      - B-1
+`
+
 const PANE = {
   plugin: 'pitmaster',
   component: 'Pane',
@@ -195,10 +216,51 @@ test('the snapshot groups the tasks and keeps what a list needs', async () => {
     { name: 'A', counts: [1, 0, 1, 0, 0, 0, 0, 0] },
     { name: 'B', counts: [0, 1, 0, 0, 1, 0, 0, 0] },
   ])
-  expect(board.inProgress).toEqual([{ id: 'A-2', title: 'a title: with a colon', who: 'worker-7', waits: '' }])
-  expect(board.blocked[0]?.waits).toBe('A-2')
+  expect(board.inProgress).toEqual([{ id: 'A-2', title: 'a title: with a colon', who: 'worker-7', note: '' }])
+  expect(board.blocked[0]?.note).toBe('waits on A-2')
   expect(board.origin).toBe('as this copy last heard, 3 events unpublished: push publishes them')
   expect(board.sync).toBe('2 shipments, the last at event 9 of 12')
+})
+
+test('a blocked task says what holds it, a dependency or a conflict or both', async () => {
+  const held = (by: string): string | undefined =>
+    toSnapshot(readDocument(BOARD.replace('    blocked_on:\n      - A-2\n', by)), 'unit').blocked[0]?.note
+
+  expect(held('    blocked_by_conflict:\n      - A-2\n')).toBe('conflicts with A-2')
+  expect(held('    blocked_by_conflict:\n      - A-2\n      - A-3\n')).toBe('conflicts with A-2, A-3')
+  expect(held('    blocked_on:\n      - A-1\n    blocked_by_conflict:\n      - A-2\n')).toBe('waits on A-1 · conflicts with A-2')
+  expect(held('    blocked_by_conflict:\n      - "A\\e[31m"\n')).toBe('conflicts with A\\x1b[31m')
+})
+
+test('merged work says what waits for it and what stands before its acceptance', async () => {
+  const said = (next?: string): string | undefined =>
+    toSnapshot(readDocument(BOARD), 'unit', next === undefined ? undefined : readDocument(next)).shipped[0]?.note
+
+  expect(said()).toBe('')
+  expect(said('tasks: []\n')).toBe('')
+  expect(said(NEXT)).toBe('waited for by B-1')
+  expect(said(NEXT.replace('      - B-1\n', '      - B-1\n      - Z-1\n    no_criteria: true\n'))).toBe('waited for by B-1, Z-1 · no criteria')
+  expect(said(`${NEXT}    acceptance_withdrawn:\n      actor: dana\n      reason: "it \\e[31mleaks"\n`)).toBe(
+    'waited for by B-1 · acceptance withdrawn by dana: it \\x1b[31mleaks',
+  )
+  expect(() => said('unaccepted: B-2\n')).toThrow(/work to accept is not a sequence/)
+})
+
+test('merged work that something waits for comes first, in the order pitmaster names it, however many there are', async () => {
+  const many = [
+    'tasks:',
+    ...Array.from({ length: 60 }, (_, i) => [`  - id: M-${i}`, `    title: task ${i}`, '    state: shipped', '    defined: true']).flat(),
+    'totals:',
+    '  tasks: 60',
+    '  shipped: 60',
+    BOARD.slice(BOARD.indexOf('freshness:')),
+  ].join('\n')
+  const next = `unaccepted:\n  - id: M-55\n    waited_for_by:\n      - X\n  - id: M-3\n    waited_for_by:\n      - X\n`
+  const { shipped } = toSnapshot(readDocument(many), 'unit', readDocument(next))
+
+  expect(shipped).toHaveLength(40)
+  expect(shipped.slice(0, 5).map(line => line.id)).toEqual(['M-55', 'M-3', 'M-0', 'M-1', 'M-2'])
+  expect(shipped.map(line => line.note).filter(note => note !== '')).toHaveLength(2)
 })
 
 test('a title is shown with nothing a terminal acts on', async () => {
@@ -370,6 +432,9 @@ test('the flood bar never rounds a share to nothing or to everything', async () 
 
 const RAN = { exitCode: 0, stdout: BOARD, stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
 
+// pitmaster as the pane runs it: each verb answers with its own document.
+const answers = (argv: readonly string[], status = BOARD) => ({ value: { ...RAN, stdout: argv[1] === 'next' ? NEXT : status } })
+
 const UP = [{ id: 'pitmaster-board', title: 'pitmaster', isShown: true, isFocused: false, isPlaced: true }]
 
 test('the pane draws the board the command read, on every surface', async ($, on) => {
@@ -383,14 +448,17 @@ test('the pane draws the board the command read, on every surface', async ($, on
   on('process.run', (_, e) => {
     ran.push([...e.argv])
 
-    return { value: RAN }
+    return answers(e.argv)
   })
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const answer = await $.command.run(TYPED)
 
   expect(answer.text).toBe('Board panel opened.')
-  expect(ran).toEqual([['pitmaster', 'status', '--output', 'yaml']])
+  expect(ran).toEqual([
+    ['pitmaster', 'status', '--output', 'yaml'],
+    ['pitmaster', 'next', '--output', 'yaml'],
+  ])
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -399,9 +467,64 @@ test('the pane draws the board the command read, on every surface', async ($, on
     expect((await ui.find({ type: 'Text', text: /^A / }))?.text).toBe('A          1/2 ')
     expect((await ui.find({ type: 'Text', text: /A-2/ }))?.text).toBe('● A-2')
     expect((await ui.find({ type: 'Text', text: /waits on/ }))?.text).toBe('  waits on A-2')
+    expect((await ui.find({ type: 'Text', text: /waited for/ }))?.text).toBe('worker-9 · waited for by B-1')
     expect((await ui.find({ type: 'Text', text: /reversed/ }))?.text).toBe('  override \\u202e reversed')
     await ui.unmount()
   }
+})
+
+test('why a task is held is drawn whole where the pane is narrow', async ($, on) => {
+  mock.clock(on)
+  const held = BOARD.replace('    blocked_on:\n      - A-2\n', '    blocked_by_conflict:\n      - A-2\n')
+  const why = 'the last frame is dropped when the peer closes first'
+  on('command.register', () => ({ value: { command: 'pitmaster-board' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', (_, e) => ({
+    value: { ...RAN, stdout: e.argv[1] === 'next' ? `${NEXT}    acceptance_withdrawn:\n      actor: dana\n      reason: ${why}\n` : held },
+  }))
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run(TYPED)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect((await ui.find({ type: 'Text', text: /conflicts with/ }))?.text.trim()).toBe('conflicts with A-2')
+  expect((await ui.find({ type: 'Text', text: /withdrawn/ }))?.text).toBe(
+    `worker-9 · waited for by B-1 · acceptance withdrawn by dana: ${why}`,
+  )
+  await ui.unmount()
+})
+
+test('a pitmaster with no `next` still has its board drawn, and one with nothing merged is not asked', async ($, on) => {
+  mock.clock(on)
+  const ran: (string | undefined)[] = []
+  let status = BOARD
+  on('command.register', () => ({ value: { command: 'pitmaster-board' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', (_, e) => {
+    ran.push(e.argv[1])
+
+    return e.argv[1] === 'next'
+      ? { value: { ...RAN, exitCode: 2, stdout: '', stderr: 'pitmaster: unknown command "next" for "pitmaster"\n' } }
+      : { value: { ...RAN, stdout: status } }
+  })
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  expect((await $.command.run(TYPED)).text).toBe('Board panel opened.')
+  expect(ran).toEqual(['status', 'next'])
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect((await ui.find({ type: 'Text', text: /worker-9/ }))?.text).toBe('  worker-9')
+  await ui.unmount()
+
+  status = BOARD.replace('state: shipped', 'state: done').replace('shipped: 1', 'shipped: 0').replace('done: 1', 'done: 2')
+  await $.command.run(TYPED)
+  expect(ran).toEqual(['status', 'next', 'status'])
 })
 
 test('a repository with no board says so in the pane, and the command quotes none of it', async ($, on) => {
@@ -439,10 +562,10 @@ test('an open pane reads the board again after a pitmaster command and on the ti
   on('ui.panes', () => ({ value: panes }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: {} }))
-  on('process.run', () => {
-    reads += 1
+  on('process.run', (_, e) => {
+    reads += e.argv[1] === 'status' ? 1 : 0
 
-    return { value: RAN }
+    return answers(e.argv)
   })
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -479,10 +602,10 @@ test('a session that never opens the pane runs nothing', async ($, on) => {
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: {} }))
-  on('process.run', () => {
-    reads += 1
+  on('process.run', (_, e) => {
+    reads += e.argv[1] === 'status' ? 1 : 0
 
-    return { value: RAN }
+    return answers(e.argv)
   })
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -508,10 +631,10 @@ test('a look that began before a pane was reopened leaves the new timer running'
     return { value: asked }
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('process.run', () => {
-    reads += 1
+  on('process.run', (_, e) => {
+    reads += e.argv[1] === 'status' ? 1 : 0
 
-    return { value: RAN }
+    return answers(e.argv)
   })
 
   // Two answers stand between the start and the first read: one to find the
@@ -543,7 +666,7 @@ test('the pane counts the tasks taken off the board under the freshness lines', 
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.panes', () => ({ value: [] }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('process.run', () => ({ value: { ...RAN, stdout: dropped } }))
+  on('process.run', (_, e) => answers(e.argv, dropped))
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(TYPED)

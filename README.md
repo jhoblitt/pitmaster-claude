@@ -77,19 +77,24 @@ of the session's repository in view:
   task in it keeps a cell, which can leave a small group with tasks in
   several states a few cells longer than its size;
 - the tasks in progress with who holds each, the ones merged and unaccepted,
-  the ones ready, and the ones blocked with what each waits on.
+  the ones ready, and the ones blocked with what each waits on or conflicts
+  with. Merged work that holds something up comes first in its list, with what
+  waits for it, whether it has no criteria, and who withdrew an earlier
+  acceptance and why, as `pitmaster next` reports them.
 
 Groups are the values of the `unit` tag, as on `status`; `/pitmaster-board
 <tag>` groups by another tag, and the panel keeps to that tag for the rest of
 the session or until it is given another. A task removed from the board is in
 no group, as on `status`, and the panel counts those on a line of their own.
 
-While the panel is drawn the plugin runs `pitmaster status --output yaml` in
-the session's directory: when the panel opens or the plugin reloads under it,
-every 30 seconds, and after a Bash command that names `pitmaster`. So it
-follows a board this session changes, and one another session changes under
-it. It runs no other verb and writes nothing, and a session that never opens
-the panel runs no command at all.
+While the panel is drawn the plugin runs `pitmaster status --output yaml` in the
+session's directory: when the panel opens or the plugin reloads under it, every
+30 seconds, and after a Bash command that names `pitmaster`. So it follows a
+board this session changes, and one another session changes under it. Where the
+board has merged work nobody has accepted it runs `pitmaster next --output yaml`
+too, and a pitmaster too old for that verb has its board drawn without what
+`next` would add. It runs no other verb and writes nothing, and a session that
+never opens the panel runs no command at all.
 
 A character in a title that a terminal would act on, such as a control
 character or one that reorders the line, is drawn as the escape that names it.
