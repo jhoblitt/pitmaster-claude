@@ -1,3 +1,13 @@
+## [1.3.1](https://github.com/jhoblitt/pitmaster-claude/compare/v1.3.0...v1.3.1) (2026-12-27)
+
+### Bug Fixes
+
+* **skill:** say that a retract asks for every answer again ([3b89b58](https://github.com/jhoblitt/pitmaster-claude/commit/3b89b585a9f8edf48bb9f5650f4ad6f39f3bd9b8))
+
+
+## What's Changed
+* fix(skill): say that a retract asks for every answer again by @jhoblitt in https://github.com/jhoblitt/pitmaster-claude/pull/18
+
 ## [1.3.0](https://github.com/jhoblitt/pitmaster-claude/compare/v1.2.1...v1.3.0) (2026-12-26)
 
 ### Features
