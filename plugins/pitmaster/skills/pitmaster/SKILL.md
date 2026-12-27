@@ -13,7 +13,7 @@ repository the tasks belong to (`pitmaster-state` by default), and is written
 only by `pitmaster`'s own verbs. Status is folded from that log. Nothing stores
 it, and nothing outside the log is consulted.
 
-This describes pitmaster 0.36. `pitmaster --version` says which one is on the
+This describes pitmaster 0.36.1. `pitmaster --version` says which one is on the
 path; "A pitmaster older than the log", below, is what to do about an old one.
 
 ## Never do these
@@ -413,8 +413,8 @@ merged, to be taken up with start and accepted with close, or reworked where the
   forced a start past that dependency before and the waiver still covers it.
 - **A task whose acceptance was withdrawn stands on the list like any other**
   where its work never merged, with nothing said of it. The brief that `start`
-  prints says who withdrew it and why: read it, and do not `close` on the
-  answers already there. "Working a task", below, says what to do.
+  prints says who withdrew it and why: read it, and do what "After a
+  `retract`", below, says.
 - **Two things `next` does not show.** With `--limit` the `left out` section
   holds only what was passed over on the way to the last line printed, so
   `--limit 1` can print none: run `next` without it to see them all. And a task
@@ -591,16 +591,35 @@ as `blocked:<id>` until this one is accepted again. It names too any task in
 progress that this one conflicts with, the two being in progress together from
 then on.
 
-**The answers a withdrawn acceptance was given on still count, and nothing but
-you stops a second `close` over them.** After a `retract` every criterion still
-reads `answered: true`, so a `close` straight away succeeds, on the very answers
-that were just withdrawn. Read the reason, put right what it names, look again
-at what the criteria ask, and `record` what you saw against the tree as it is
-now, with what it `supersedes`. Only then `close`. Whoever takes the task up
-after a `stop` has the same to do, and little on the board tells them: `status`
-reads `ready` where the work never merged. The brief that `start` prints says
-who withdrew the acceptance and why, and so does `show`, in
-`acceptance_withdrawn`.
+### After a `retract`
+
+**Answer every criterion again before you `close`.** An answer recorded before
+the latest retraction no longer covers its criterion, whether the reason touches
+it or not: `show` reads `answered: false` of it, the brief says `unanswered: its
+last answer is from before the retraction`, and `close` refuses it, exit 1:
+
+```
+pitmaster: the gate refused: the acceptance gate refuses T-9: no answer to the criterion "shard-sum" of T-9 since the retraction: the shard column sums all 32… (uncovered:shard-sum)
+```
+
+Read the reason, in the brief or under `acceptance_withdrawn` in `show`, and put
+right what it names. Then look again at what each criterion asks, and `record`
+what you saw against the tree as it is now. Do not copy the old answer out of
+`history`, which still holds it: what you need from there is the tree that your
+new one `supersedes`. Where the answer was somebody else's look, it is theirs to
+give again ("Whose look answers it", below). Whoever takes the task up after a
+`stop` has the same to do, and `status` does not tell them: it reads `ready`
+where the work never merged. The brief that `start` prints does.
+
+The next acceptance settles it: the answers it was given on read `answered:
+true` until another `retract`, which asks for every one of them again. A
+criterion it was forced past stays unanswered.
+
+A board written before 0.36.1 reads as it did: a task accepted again on its old
+answers stays accepted, and only one that is still open after a `retract` has to
+be answered again. Until every copy of the board runs at least 0.36.1, an older
+pitmaster still takes a bare `close` after a `retract`, and every copy then reads
+that task as accepted.
 
 ### Accepting work that has merged
 
@@ -611,9 +630,8 @@ no criteria `start` refuses it, as `incomplete`: write them with `criteria`
 first, where they are yours to write. `stop` gives it back unaccepted, and it is
 `shipped` again. Read `pitmaster show <id>` first: where it carries
 `acceptance_withdrawn`, somebody accepted this work once and took that back, and
-the reason says what has to be put right before anybody accepts it again. As
-after every `retract`, the answers it was accepted on still count: answer again
-before you `close`.
+the reason says what has to be put right before anybody accepts it again. "After
+a `retract`", above, holds for it as for any other task.
 
 ### Taking a task off the board
 
@@ -860,7 +878,7 @@ up there.
 | `conflict:<other>` | asked again | `start` only: `<other>` conflicts with this task and is in progress. Start what `pitmaster next` lists instead, and this one once `<other>` is closed, merged or given back. Never `stop` somebody's work to clear it. Force only where whoever decides has said that the two may overlap: that covers this one start, both rows then read `in progress beside` for as long as it lasts, and stopped and started again it is refused again. |
 | `claimed:<who>` | asked again | somebody holds the claim. If it is you, you already have the task, and `show <id> --output text` is its brief. If the holder is gone, `pitmaster stop <id> --reason '<why>'` and start again. Never force this one. |
 | `unclaimed` | asked again | nobody is working on it, so there is nothing to record against or to accept. `record` and the acceptance gate raise it under this one name. `pitmaster start <id>` first — including on a `shipped` task, which is how merged work comes to be accepted. |
-| `uncovered:<criterion>` | asked again | that criterion has no answer. Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is "Whose look answers it", below. |
+| `uncovered:<criterion>` | asked again | that criterion has no answer, or none since the task was last retracted ("After a `retract`", above). Run what answers it, or look yourself, and `record` the result — unless what it names is somebody else's look, which is "Whose look answers it", below. |
 | `violated:<dep>` | asked again | from `depend`: this task has already begun and `<dep>` is unfinished, so the edge gates nothing and is broken on arrival. Finish `<dep>`, declare the edge on a task nobody has started, or force — and read "How far a waiver reaches" before forcing, because forcing this does not get the close through. An edge removed with `undepend` and declared again is its own decision, and takes its own force. |
 | `violated:<other>` | asked again | from `conflict`: the two tasks are both in progress, so what the conflict forbids is already so. `stop` the one that can wait, if it is yours to stop, and declare it then; or force, and both go on. Nothing holds the close of either, and the next start of either meets `conflict:<id>` like any other. |
 | `undeclared:<dep>` | carries | a dependency names a task the board does not hold, so it can never open. `depend` refuses to write such an edge, so this came from a log something other than pitmaster wrote: correct it with `undepend`, or `add` the missing task. |
@@ -1011,10 +1029,11 @@ prohibition in its commonest form.
   this kind is written with one from the start — see "Give your own work a
   criterion of its own"; on a task that declares theirs and nothing else there
   is nowhere to put what you checked.
-- When the person does look afterwards: `retract --reason '<...>'`, let them
-  `record` their answer, and `close` again. The criterion then reads
-  `answered: true` with their actor on it — and the task still reads `!forced`,
-  which is the mark doing its job.
+- When the person does look afterwards: `retract --reason '<...>'`, which asks
+  for your own answers again as well as theirs ("After a `retract`", above).
+  Answer yours, let them `record` theirs, and `close` again. Their criterion
+  then reads `answered: true`, with their actor on it in `history` — and the
+  task still reads `!forced`, which is the mark doing its job.
 
 This is the `--force` rule 6 calls the honest one. Force a refusal nobody here
 can answer; never force one you could answer by going and running something, or
